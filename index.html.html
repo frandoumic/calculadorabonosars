@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora de bonos ARS</title>
+<meta name="claude:search" content="Calculadora de bonos argentinos en pesos con tres solapas: tasa fija, CER y TAMAR. Se editan precios bid y ask, la fecha de liquidación y la convención de TNA de cada bono, y calcula TIR efectiva, TNA, TEA y TEM, duración y flujos. Tablas densas con encabezado azul oscuro, estilo terminal financiera.">
+<style>
+:root{
+  --bg:#f4f5f7; --card:#fff; --ink:#142030; --muted:#6a7889; --line:#e3e7ec; --line2:#eef1f4;
+  --accent:#0a6b6b; --accent-ink:#fff; --accent-soft:#e3f1f0; --warn:#b4540a; --warn-soft:#fdf0e3;
+  --bid:#0a6b6b; --ask:#8a3b12; --focus:#1f6feb;
+  --soft:#fafbfc; --hover:#f8fbfb; --det:#fbfcfd; --hd:#102a43;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+header{background:var(--hd);color:#fff;padding:12px 24px 0}
+.top{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-end;justify-content:space-between;max-width:1500px;margin:0 auto}
+h1{font-size:19px;margin:0 0 12px;font-weight:650;letter-spacing:.2px}
+.tagline{color:#9fb3c8;font-size:12.5px}
+.global{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;padding-bottom:12px}
+.global label{display:flex;flex-direction:column;font-size:11px;color:#9fb3c8;gap:3px;text-transform:uppercase;letter-spacing:.6px}
+.global input,.global button{font:inherit;font-size:13.5px}
+.gcol{display:flex;flex-direction:row;gap:12px;align-items:flex-end}
+.global input#sdays{background:#1b3a57;color:#fff;border:1px solid #2d516f;border-radius:6px;padding:5px 8px;width:70px;text-align:right}
+.global input[type=date]{background:#1b3a57;color:#fff;border:1px solid #2d516f;border-radius:6px;padding:5px 8px;color-scheme:dark}
+.btn{background:#1b3a57;color:#e6eef6;border:1px solid #2d516f;border-radius:6px;padding:6px 10px;cursor:pointer}
+.btn:hover{background:#244a6c}
+nav{display:flex;gap:4px;margin:0 auto 0 8px;align-self:flex-end}
+nav button{background:transparent;border:0;color:#9fb3c8;font:inherit;font-weight:600;padding:10px 20px;cursor:pointer;border-bottom:3px solid transparent;letter-spacing:.4px}
+nav button:hover{color:#fff}
+nav button[aria-selected=true]{color:#fff;border-bottom-color:#4fd1c5}
+main{max-width:1500px;margin:0 auto;padding:18px 24px 60px}
+.panel{display:none}.panel.on{display:block}
+.bar{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:flex-end;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:14px}
+.bar .f{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.bar .f b{font-size:15px;color:var(--ink);text-transform:none;letter-spacing:0;font-weight:600}
+.bar input,.bar select,.card select,.card input{font:inherit;font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;background:var(--card);padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:18px;overflow:hidden}
+.card h2{font-size:14px;margin:0;padding:12px 16px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;font-weight:650}
+.card h2 small{font-weight:400;color:var(--muted);font-size:12px}
+.tools{display:flex;gap:8px;align-items:center;font-weight:400;font-size:12.5px;color:var(--muted)}
+.tools select{padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+.tools button{padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);cursor:pointer;font:inherit;font-size:12.5px;color:var(--ink)}
+.tools button:hover{background:var(--line2)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:1180px}
+th,td{padding:6px 9px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line2)}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:600;background:var(--soft);border-bottom:1px solid var(--line);position:sticky;top:0}
+th.g{text-align:center;border-left:1px solid var(--line)}
+th.srt{cursor:pointer;user-select:none}
+th.srt:hover{color:var(--ink)}
+th.srt.asc::after{content:' ▲';font-size:9px}
+th.srt.desc::after{content:' ▼';font-size:9px}
+th.sub{font-size:10px;color:#8a97a6;padding-top:0}
+td:first-child,th:first-child{text-align:left}
+td.tk{font-weight:650;position:sticky;left:0;background:var(--card);z-index:1}
+tr:hover td{background:var(--hover)}
+tr:hover td.tk{background:var(--hover)}
+td.n{font-variant-numeric:tabular-nums;font-family:var(--mono);font-size:13px}
+td.b{color:var(--bid)}td.a{color:var(--ask)}
+td.sep,th.sep{border-left:1px solid var(--line)}
+td.mut{color:var(--muted)}
+.badge{font-size:10px;font-weight:600;background:var(--accent-soft);color:var(--accent);border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:1px}
+.badge.w{background:var(--warn-soft);color:var(--warn)}
+input.px,input.pp,input.ti,input.dt{font-family:var(--mono);font-size:13px;width:86px;text-align:right;padding:4px 6px;border:1px solid var(--line);border-radius:5px;background:var(--card);color:var(--ink)}
+input.pp,input.ti{width:64px}
+input.dt{width:128px;text-align:left}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+select.conv{padding:4px 4px;border:1px solid var(--line);border-radius:5px;background:var(--card);max-width:170px}
+.cust{display:none;margin-left:4px}
+.cust.on{display:inline-flex;gap:3px;align-items:center}
+.cust input{width:46px;padding:3px 4px;border:1px solid var(--line);border-radius:5px;text-align:right;font-family:var(--mono)}
+.tog{border:0;background:none;cursor:pointer;color:var(--muted);font-size:11px;padding:0 6px 0 0;width:18px}
+.tog:hover{color:var(--ink)}
+tr.det > td{background:var(--det);padding:10px 16px 14px 34px;text-align:left;white-space:normal}
+tr.det:hover > td{background:var(--det)}
+.det .info{color:var(--muted);font-size:12.5px;margin-bottom:8px}
+.det .info b{color:var(--ink);font-weight:600}
+.det table{min-width:0;width:auto}
+.det th,.det td{padding:3px 12px;position:static;background:transparent;border-bottom:1px solid var(--line2)}
+.det td{font-family:var(--mono);font-size:12.5px}
+tr.dead td{opacity:.45}
+.note{font-size:12.5px;color:var(--muted);margin:2px 2px 18px;max-width:1100px}
+.note b{color:var(--ink)}
+.sw{display:inline-flex;align-items:center;gap:10px;font-weight:600;font-size:14px;cursor:pointer;position:relative;text-transform:none;letter-spacing:0;color:var(--ink)}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw i{width:46px;height:25px;border-radius:13px;background:#9aa7b4;position:relative;transition:background .15s;flex:none}
+.sw i::after{content:'';position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:var(--card);transition:left .15s}
+.sw input:checked + i{background:var(--accent)}
+.sw input:checked + i::after{left:24px}
+.sw input:focus-visible + i{outline:2px solid var(--focus);outline-offset:2px}
+.sw .l{color:var(--muted)}.sw .l.act{color:var(--ink)}
+#ipcCard{display:none;max-width:460px}#ipcCard.on{display:block}
+#ipcCard summary{cursor:pointer;padding:12px 16px;font-weight:650;font-size:14px}
+#ipcCard summary small{font-weight:400;color:var(--muted);font-size:12px;margin-left:6px;white-space:nowrap}
+#ipcCard[open] summary{border-bottom:1px solid var(--line)}
+.ipcwrap{max-height:420px;overflow:auto}
+table.ipct{min-width:0;width:100%}
+.ipct td,.ipct th{padding:4px 14px}
+.ipct td:first-child{font-weight:600}
+.ipct input{width:84px;padding:4px 6px;border:1px solid var(--line);border-radius:5px;font-family:var(--mono);text-align:right}
+.ipct input:disabled{background:var(--line2);color:var(--muted)}
+.ipct tr.sepr td{border-top:2px solid var(--line)}
+.ipct tfoot td{background:var(--soft);font-weight:600}
+details.ipc{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:14px;padding:10px 16px}
+details.ipc summary{cursor:pointer;font-weight:600}
+.ipcgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 14px;margin-top:12px}
+.ipcgrid label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+.ipcgrid input{width:100%;padding:4px 6px;border:1px solid var(--line);border-radius:5px;font-family:var(--mono);text-align:right}
+.ipcdato{opacity:.7}
+
+.scn{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;margin-bottom:14px;align-items:start}
+.scn details.card{margin-bottom:0}
+.scn details summary{cursor:pointer;padding:12px 16px;font-weight:650;font-size:14px}
+.scn details summary small{font-weight:400;color:var(--muted);font-size:12px;margin-left:6px}
+.scn details[open] summary{border-bottom:1px solid var(--line)}
+.scn .body{padding:12px 16px}
+.scn .body input{font-family:var(--mono);font-size:13px;width:90px;text-align:right;padding:4px 6px;border:1px solid var(--line);border-radius:5px}
+.scn .body .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.scn .body .btn2{padding:3px 8px;border:1px solid var(--line);border-radius:5px;background:var(--card);cursor:pointer;font:inherit;font-size:12.5px}
+.chartwrap{padding:10px 12px 6px;position:relative}
+#scChart{width:100%;height:auto;display:block;overflow:visible}
+#scChart text{font-family:var(--sans,system-ui);font-size:11px;fill:var(--muted)}
+#scChart .gl{stroke:var(--line);stroke-width:1}
+#scChart .ax{stroke:#9aa7b4;stroke-width:1}
+#scChart circle{stroke:var(--card);stroke-width:1.5;cursor:pointer}
+#scChart circle:hover{stroke:#102a43;stroke-width:2}
+.legend{display:flex;gap:16px;flex-wrap:wrap;padding:0 16px 10px;font-size:12.5px}
+.legend label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+.legend i{width:11px;height:11px;border-radius:50%;display:inline-block}
+.tip{position:absolute;pointer-events:none;background:#102a43;color:#fff;padding:6px 9px;border-radius:6px;font-size:12px;line-height:1.35;opacity:0;transition:opacity .1s;white-space:nowrap;z-index:5}
+.cvhead{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+table.bk td:first-child,table.bk th:first-child{text-align:left}
+table.bk{min-width:560px}
+.toast{position:fixed;right:18px;bottom:18px;background:#102a43;color:#fff;padding:9px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+footer{max-width:1500px;margin:0 auto;padding:0 24px 40px;color:var(--muted);font-size:12px}
+
+html[data-theme=dark]{color-scheme:dark;
+  --bg:#0d1520; --card:#15202d; --ink:#e4ebf2; --muted:#8fa1b3; --line:#2a3b4d; --line2:#1f2e3d;
+  --accent:#4fd1c5; --accent-ink:#06302c; --accent-soft:#163a3b; --warn:#f0a35e; --warn-soft:#3a2915;
+  --bid:#5fd8cc; --ask:#f0a070; --focus:#6ea8ff; --soft:#1a2735; --hover:#1b2b3b; --det:#121c28; --hd:#0a121c;}
+html[data-theme=dark] .tools button,html[data-theme=dark] .scn .body .btn2,html[data-theme=dark] input,html[data-theme=dark] select{color:var(--ink)}
+html[data-theme=dark] input:not([type=checkbox]),html[data-theme=dark] select{background:var(--soft);border-color:var(--line)}
+html[data-theme=dark] .btn{color:#e6eef6}
+html[data-theme=dark] #proyReset{color:var(--ink)!important;background:var(--soft)!important}
+#logoBox{display:flex;align-items:center;margin-right:14px}
+#logoBox img{height:34px;max-width:170px;object-fit:contain;background:#fff;border-radius:6px;padding:4px 8px;display:block}
+#logoBox button{background:transparent;border:1px dashed #2d516f;color:#9fb3c8;border-radius:6px;padding:6px 10px;cursor:pointer;font:inherit;font-size:12px}
+#logoBox button:hover{color:#fff;border-color:#4fd1c5}
+#logoBox .lx{background:none;border:0;color:#9fb3c8;font-size:12px;padding:0 0 0 6px;cursor:pointer;display:none}
+#logoBox:hover .lx{display:inline}
+.brand{display:flex;align-items:center}
+.theme{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:#9fb3c8;cursor:pointer;position:relative;padding-bottom:5px}
+.theme input{position:absolute;opacity:0;width:1px;height:1px}
+.theme i{width:44px;height:24px;border-radius:12px;background:#2d516f;position:relative;transition:background .15s;flex:none}
+.theme i::after{content:'☀';position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;color:#c27c0e;font-size:13px;line-height:20px;text-align:center;font-style:normal;transition:left .15s}
+.theme input:checked + i{background:#4fd1c5}
+.theme input:checked + i::after{left:22px;content:'☾';color:#102a43}
+.theme input:focus-visible + i{outline:2px solid #6ea8ff;outline-offset:2px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div>
+      <div class="brand"><div id="logoBox"></div><h1>Calculadora de bonos ARS</h1></div>
+    </div>
+  <nav role="tablist">
+    <button role="tab" data-tab="fija" aria-selected="true">FIJA</button>
+    <button role="tab" data-tab="cer" aria-selected="false">CER</button>
+    <button role="tab" data-tab="tamar" aria-selected="false">TAMAR</button>
+    <button role="tab" data-tab="esc" aria-selected="false">ESCENARIOS</button>
+  </nav>
+
+    <div class="global">
+      <div class="gcol">
+        <label>Liquidación
+          <input type="date" id="settle">
+        </label>
+        <label>Días a liquidación
+          <input type="text" id="sdays" inputmode="numeric" aria-label="Días hábiles a liquidación">
+        </label>
+      </div>
+      <label class="theme" title="Modo oscuro"><input type="checkbox" id="darkSw" role="switch" aria-label="Modo oscuro"><i></i>Oscuro</label>
+      <button class="btn" id="btnXls">Restablecer Precios</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="panel on" id="p-fija"></section>
+  <section class="panel" id="p-cer"></section>
+  <section class="panel" id="p-tamar"></section>
+  <section class="panel" id="p-esc"></section>
+</main>
+<footer>
+  Precios y flujos: snapshot de <i>CALCULADORA MAESTRA</i> (liquidación del Excel). Editá bid / ask, la convención de TNA y la fecha de liquidación; todo se recalcula en el momento. Si cambiás la fecha, actualizá también los precios (los precargados corresponden a la liquidación del Excel).
+  TEM = (1+TEA)^(30/360) − 1. TNA(n/B) = ((1+TEA)^(n/B) − 1)·B/n. MD = Duración Macaulay / (1 + TNA·n/B).
+</footer>
+<input type="file" id="logoFile" accept="image/*" hidden>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== MOTOR DE CÁLCULO (replica las fórmulas de CALCULADORA MAESTRA) ===== */
+const E = (() => {
+  const MS = 86400000;
+  const day = iso => { const [y,m,d] = iso.split('-').map(Number); return Math.round(Date.UTC(y,m-1,d)/MS); };
+  const iso = n => new Date(n*MS).toISOString().slice(0,10);
+  const ymd = n => { const x = new Date(n*MS); return [x.getUTCFullYear(), x.getUTCMonth()+1, x.getUTCDate()]; };
+  const dow = n => ((n+4)%7+7)%7;              // 0=dom ... 6=sab
+  const isWk = n => { const w = dow(n); return w===0||w===6; };
+  const mkHol = arr => new Set(arr.map(day));
+  const isBiz = (n,hol) => !isWk(n) && !hol.has(n);
+  // WORKDAY(start, k, hol)
+  const workday = (start,k,hol) => { let n=start, s=k<0?-1:1, c=Math.abs(k); while(c>0){ n+=s; if(isBiz(n,hol)) c--; } return n; };
+  // NETWORKDAYS(a,b,hol) inclusive
+  const networkdays = (a,b,hol) => { let s=1; if(a>b){ [a,b]=[b,a]; s=-1; } let c=0; for(let n=a;n<=b;n++) if(isBiz(n,hol)) c++; return c*s; };
+  const lastDayFeb = (y,m,d) => m===2 && d===new Date(Date.UTC(y,2,0)).getUTCDate();
+  // DAYS360(start,end,euro)
+  const days360 = (a,b,euro=false) => {
+    let [y1,m1,d1]=ymd(a), [y2,m2,d2]=ymd(b);
+    if(euro){ if(d1===31) d1=30; if(d2===31) d2=30; }
+    else {
+      if(lastDayFeb(y1,m1,d1) && lastDayFeb(y2,m2,d2)) d2=30;
+      if(lastDayFeb(y1,m1,d1)) d1=30;
+      if(d2===31 && d1>=30) d2=30;
+      if(d1===31) d1=30;
+    }
+    return (y2-y1)*360+(m2-m1)*30+(d2-d1);
+  };
+  const yearfrac0 = (a,b) => days360(a,b,false)/360;
+  const trunc = (x,n) => { const f=Math.pow(10,n); return Math.trunc(x*f+ (x>=0?1e-9:-1e-9))/f; };
+  const round = (x,n) => { const f=Math.pow(10,n); return Math.round(x*f+(x>=0?1e-9:-1e-9))/f; };
+
+  // XIRR act/365 — flujos [{t:dayNumber, v}], primer flujo = liquidación
+  function xirr(cfs){
+    const t0=cfs[0].t;
+    const f = r => cfs.reduce((s,c)=>s+c.v/Math.pow(1+r,(c.t-t0)/365),0);
+    const hasPos=cfs.some(c=>c.v>0), hasNeg=cfs.some(c=>c.v<0);
+    if(!hasPos||!hasNeg) return NaN;
+    let lo=-0.9999, hi=1; let flo=f(lo), fhi=f(hi);
+    let guard=0; while(flo*fhi>0 && hi<1e6 && guard++<60){ hi*=2; fhi=f(hi); }
+    if(flo*fhi>0) return NaN;
+    for(let i=0;i<300;i++){ const mid=(lo+hi)/2, fm=f(mid); if(Math.abs(fm)<1e-13||(hi-lo)<1e-15) return mid; if(flo*fm<0){hi=mid;fhi=fm;} else {lo=mid;flo=fm;} }
+    return (lo+hi)/2;
+  }
+  // TNA según convención (n días sobre base B): ((1+TEA)^(n/B)-1)*B/n
+  const tnaFrom = (tea,n,B) => (Math.pow(1+tea,n/B)-1)*(B/n);
+  const temFrom = tea => Math.pow(1+tea,30/360)-1;
+  // Convención -> {n,B}. 'plazo' usa días a vencimiento y base 365
+  const CONV = {
+    'plazo':   {label:'Plazo (días a vto / 365)'},
+    '30/360':  {n:30,  B:360, label:'30/360 (mensual)'},
+    '30/365':  {n:30,  B:365, label:'30/365'},
+    '32/365':  {n:32,  B:365, label:'32/365'},
+    '90/360':  {n:90,  B:360, label:'90/360 (trimestral)'},
+    '180/360': {n:180, B:360, label:'180/360 (semestral)'},
+    '365/365': {n:365, B:365, label:'365/365 (= TEA)'},
+    'custom':  {label:'Personalizada…'}
+  };
+  function convNB(conv,custom,diasVto){
+    if(conv==='plazo') return {n:Math.max(diasVto,1),B:365};
+    if(conv==='custom') return {n:+custom.n||30,B:+custom.B||360};
+    return {n:CONV[conv].n,B:CONV[conv].B};
+  }
+  // Duración Macaulay (años) y modificada con TEA mid; flows [{t,v}] (sin el desembolso)
+  function duration(flows,settle,teaMid,pxMid){
+    if(!isFinite(teaMid)||!(pxMid>0)) return {mac:NaN,mod:NaN};
+    let s=0; for(const c of flows){ const t=(c.t-settle)/365; s+=c.v/Math.pow(1+teaMid,t)*t; }
+    const mac=s/pxMid; return {mac, mod:mac/(1+teaMid)};
+  }
+  const mid = (a,b)=> (isFinite(a)&&isFinite(b))? (a+b)/2 : (isFinite(a)?a:b);
+
+  // Dados flujos futuros y precios -> TEA bid/ask
+  function yields(flows,settle,bid,ask){
+    const out={};
+    for(const [k,p] of [['bid',bid],['ask',ask]]){
+      out[k]= (p>0)? xirr([{t:settle,v:-p},...flows]) : NaN;
+    }
+    return out;
+  }
+  // Arma el resultado estándar de una fila
+  function rowResult(flows,settle,bid,ask,diasVto,conv,custom,extra){
+    const y=yields(flows,settle,bid,ask);
+    const nb=convNB(conv,custom,diasVto);
+    const r={teaB:y.bid,teaA:y.ask,
+      tnaB:isFinite(y.bid)?tnaFrom(y.bid,nb.n,nb.B):NaN, tnaA:isFinite(y.ask)?tnaFrom(y.ask,nb.n,nb.B):NaN,
+      temB:isFinite(y.bid)?temFrom(y.bid):NaN, temA:isFinite(y.ask)?temFrom(y.ask):NaN, nb};
+    const teaM=mid(y.bid,y.ask), pxM=mid(bid>0?bid:NaN,ask>0?ask:NaN);
+    const du=duration(flows,settle,teaM,pxM); r.dur=du.mac;
+    // MD = Macaulay / (1 + TNA·n/B)  (sensibilidad al yield expresado en la convención elegida; igual a Dur/(1+TNA/2) para 180/360)
+    const tnaM=mid(r.tnaB,r.tnaA); r.md=isFinite(tnaM)? du.mac/(1+tnaM*nb.n/nb.B) : NaN;
+    return Object.assign(r,extra||{});
+  }
+
+  /* ---------- TASA FIJA ---------- */
+  function letraFlows(l,settle){
+    const vf=trunc(100*Math.pow(1+l.tem,days360(day(l.emi),day(l.vto),false)/360*12),3);
+    return {vf, flows:[{t:day(l.vto),v:vf}]};
+  }
+  function cuponFijoFlows(b,settle){
+    const fl=b.flows.map(f=>({t:day(f.d),am:f.am,cup:f.cup,cf:f.cf,rate:f.rate})).filter(f=>f.t>settle);
+    // intereses corridos / VT
+    const past=b.flows.map(f=>day(f.d)).filter(t=>t<=settle);
+    const last=past.length?Math.max(...past):null;
+    const resid=fl.reduce((s,f)=>s+f.am,0);
+    const rate=b.flows[0].rate;
+    const days=last!=null? days360(last,settle,true):0;
+    const accr=resid*rate*days/360;
+    return {flows:fl.map(f=>({t:f.t,v:f.cf,am:f.am,cup:f.cup})), resid, accr, vt:resid+accr, rate};
+  }
+
+  /* ---------- CER ---------- */
+  function makeCER(data,est,longRun,hol){
+    const known=new Map(Object.entries(data.cer).map(([k,v])=>[day(k),v]));
+    const corte=day(data.corte);
+    // anclas (día 15) proyectadas: IPC mes m -> aplica al período que termina el 15 de m+2
+    const anchors=[]; // [{t,val}]
+    let prevT=corte, prevV=known.get(corte);
+    anchors.push({t:prevT,v:prevV});
+    const estRows=data.ipc.filter(r=>r.type!=='Dato');
+    estRows.forEach((r,i)=>{
+      const [y,m]=r.month.split('-').map(Number);
+      const endT=Date.UTC(y,m+1,15)/MS; // 15 del mes m+2 (m es 1-based => índice m+1)
+      const v=prevV*(1+(est[i]!=null?est[i]:r.ipc));
+      anchors.push({t:Math.round(endT),v}); prevV=v;
+    });
+    function ext(k){ // anclas adicionales con inflación de largo plazo
+      while(anchors[anchors.length-1].t<k){ const l=anchors[anchors.length-1]; const [y,m]=ymd(l.t); const nt=Math.round(Date.UTC(y,m,15)/MS); anchors.push({t:nt,v:l.v*(1+longRun)}); }
+    }
+    function at(t){
+      if(known.has(t)) return known.get(t);
+      if(t<=corte){ // fuera de serie (anterior a 2024)
+        let k=t; for(let i=0;i<10&&!known.has(k);i++) k++; return known.get(k);
+      }
+      ext(t);
+      let i=1; while(anchors[i].t<t) i++;
+      const a=anchors[i-1], b=anchors[i];
+      return a.v*Math.pow(b.v/a.v,(t-a.t)/(b.t-a.t));
+    }
+    return {at,corte,hol};
+  }
+  // flujos CER según modo: 'real' (convención del Excel: CER congelado a liquidación) | 'be' (inflación proyectada)
+  function cerFlows(b,settle,cerObj,mode,cerSetl){
+    const hol=cerObj.hol;
+    const rows=b.flows.map(f=>({t:day(f.d),res:f.res,am:f.am,int:f.int}));
+    const out=[];
+    for(let i=0;i<rows.length;i++){
+      const r=rows[i]; if(r.t<=settle) continue;
+      const wd=workday(r.t,-10,hol);
+      let cer;
+      if(mode==='be') cer=cerObj.at(wd);
+      else cer = (wd<cerObj.corte)? cerObj.at(wd) : cerSetl;
+      const ratio=cer/b.base;
+      const resAj=r.res*ratio, amAj=r.am*ratio;
+      const prev=rows[i-1]? rows[i-1].t : r.t;
+      const intAj= r.int>0? days360(prev,r.t,true)/360*r.int*resAj : 0;
+      out.push({t:r.t,v:amAj+intAj,am:amAj,int:intAj,cer,ratio,res:resAj});
+    }
+    return out;
+  }
+  function cerVT(b,settle,cerSetl){
+    const rows=b.flows.map(f=>({t:day(f.d),res:f.res,am:f.am,int:f.int}));
+    const nxt=rows.find(r=>r.t>settle); if(!nxt) return null;
+    const last=[...rows].reverse().find(r=>r.t<=settle);
+    const ratio=cerSetl/b.base;
+    const res=nxt.res*ratio;
+    let accr=0;
+    if(last && nxt.int>0){ accr=days360(last.t,settle,true)/360*nxt.int*res; }
+    return {res,accr,vt:res+accr,ratio};
+  }
+
+  /* ---------- TAMAR ---------- */
+  function makeTamar(data,hol,proyOverride){
+    const arr=Object.entries(data.tamar).map(([k,v])=>({t:day(k),v})).sort((a,b)=>a.t-b.t);
+    const last=arr[arr.length-1].t;
+    const wd=workday(last,-4,hol);
+    const sel=arr.filter(x=>x.t>=wd);
+    const proy=sel.reduce((s,x)=>s+x.v,0)/5;
+    const avg=(a,b,inclEnd)=>{ let s=0,c=0; for(const x of arr){ if(x.t>=a && (inclEnd? x.t<=b : x.t<b)){ s+=x.v; c++; } } return c? s/c : NaN; };
+    return {arr,last,proyAuto:proy,avg,hol};
+  }
+  function tamarCapFlows(b,settle,T,proy){
+    const hol=T.hol;
+    const emi=day(b.emi), vto=day(b.vto);
+    const ini=workday(emi,-10,hol), fin=workday(vto,-10,hol);
+    const lastT=fin<=T.last? fin : T.last;
+    const tot=networkdays(ini,fin,hol), pas=networkdays(ini,lastT,hol);
+    const fut=Math.max(tot-pas,0);
+    const prom=round(T.avg(ini,fin,true),6);
+    const tasa=prom*(pas/tot)+proy*(fut/tot)+b.mg;
+    const tem=Math.pow(Math.pow(1+tasa/(365/32),365/32),1/12)-1;
+    const capF=b.cap*Math.pow(1+tem,yearfrac0(emi,vto)*12);
+    return {flows:[{t:vto,v:capF}], capF, tasa, tem, prom, tot, pas, fut, ini, fin, vto};
+  }
+
+  /* TAMAR implícita (hoja DUALES, col. P): TAMAR futura que iguala el rendimiento del bono al de una tasa fija TF.
+     TF = TNA "plazo" lineal. VF = px·(1+TF·días/365); el capital final TAMAR = cap·(1+tem)^(meses) => tem implícita
+     => tasa total (TNA 32/365) => se descuenta la parte ya observada y el margen y se divide por la fracción futura. */
+  function tamarImplied(b,settle,T,tf,px){
+    const C=tamarCapFlows(b,settle,T,0);
+    const dias=C.vto-settle;
+    if(!(px>0)||!(dias>0)||!isFinite(tf)||C.fut<=0) return {imp:NaN,tasaTot:NaN,C};
+    const X=px*(1+tf*dias/365)/b.cap;
+    const n=yearfrac0(day(b.emi),C.vto)*12;
+    const tem=Math.pow(X,1/n)-1;
+    const tasaTot=(Math.pow(Math.pow(1+tem,12),32/365)-1)*(365/32);
+    const imp=(tasaTot-C.prom*(C.pas/C.tot)-b.mg)/(C.fut/C.tot);
+    return {imp,tasaTot,tem,C,dias};
+  }
+
+  function tamarCorpFlows(b,settle,T,proy){
+    const hol=T.hol;
+    const rows=b.flows.map(f=>({t:day(f.d),mg:f.mg,am:f.am}));
+    const out=[]; let cumAm=0;
+    for(let i=0;i<rows.length;i++){
+      const r=rows[i];
+      const vr=1-cumAm; // residual antes de este pago
+      if(i>0){
+        const c=workday(rows[i-1].t,-7,hol), d=workday(r.t,-7,hol);
+        const E_=networkdays(c,d,hol);
+        const F_= c>T.last? 0 : networkdays(c, d>T.last? T.last : d, hol);
+        const G_=Math.max(E_-F_,0);
+        const H_= (()=>{ const a=T.avg(c,d,false); return isFinite(a)? trunc(a,4):0; })();
+        const K_=(F_/E_)*H_+(G_/E_)*proy+r.mg;
+        const intr=K_/365*(r.t-rows[i-1].t)*vr*100;
+        out.push({t:r.t,v:100*r.am+intr,am:100*r.am,int:intr,tasa:K_,tam:H_,diasT:E_,diasP:F_,vr});
+      }
+      cumAm+=r.am;
+    }
+    return out;
+  }
+
+  return {day,iso,workday,networkdays,days360,yearfrac0,trunc,round,xirr,tnaFrom,temFrom,CONV,convNB,duration,mid,yields,rowResult,
+          letraFlows,cuponFijoFlows,makeCER,cerFlows,cerVT,makeTamar,tamarCapFlows,tamarImplied,tamarCorpFlows,mkHol};
+})();
+
+
+</script>
+<script>
+const DATA = {"settle":"2026-12-28","feriadosCER":["2025-01-01","2025-03-03","2025-03-04","2025-03-24","2025-04-02","2025-04-17","2025-04-18","2025-05-01","2025-05-02","2025-05-25","2025-06-17","2025-06-20","2025-07-09","2025-08-15","2025-08-17","2025-10-12","2025-11-06","2025-11-21","2025-11-24","2025-12-08","2025-12-25","2026-01-01","2026-02-16","2026-02-17","2026-03-23","2026-03-24","2026-04-02","2026-04-03","2026-05-01","2026-05-25","2026-06-15","2026-07-09","2026-07-10","2026-08-17","2026-10-12","2026-11-06","2026-11-09","2026-11-23","2026-12-07","2026-12-08","2026-12-24","2026-12-25","2026-12-31","2027-01-01","2027-02-08","2027-02-09","2027-03-24","2027-03-25","2027-03-26","2027-04-02","2027-05-25","2027-06-17","2027-07-09","2027-08-17","2027-10-12","2027-12-08","2027-12-24","2027-12-31"],"feriadosTAMAR":["2025-01-01","2025-03-03","2025-03-04","2025-03-24","2025-04-02","2025-04-17","2025-04-18","2025-05-01","2025-05-02","2025-06-16","2025-06-20","2025-07-09","2025-08-15","2025-10-10","2025-11-06","2025-11-21","2025-11-24","2025-12-08","2025-12-24","2025-12-25","2025-12-31","2026-01-01","2026-02-16","2026-02-17","2026-03-23","2026-03-24","2026-04-02","2026-04-03","2026-05-01","2026-05-25","2026-06-15","2026-07-09","2026-07-10","2026-08-17","2026-10-12","2026-11-06","2026-11-09","2026-11-10","2026-11-23","2026-12-07","2026-12-08","2026-12-24","2026-12-25","2026-12-31","2027-01-01","2027-02-08","2027-02-09","2027-03-24","2027-03-25","2027-03-26","2027-04-02","2027-05-25","2027-06-17","2027-07-09","2027-08-17","2027-10-12","2027-12-08","2027-12-24","2027-12-31"],"feriadosARG":["2026-01-01","2026-02-16","2026-02-17","2026-03-23","2026-03-24","2026-04-02","2026-04-03","2026-05-01","2026-05-25","2026-06-15","2026-07-09","2026-07-10","2026-08-17","2026-10-12","2026-11-06","2026-11-09","2026-11-10","2026-11-23","2026-12-07","2026-12-08","2026-12-24","2026-12-25","2026-12-31","2027-01-01","2027-02-08","2027-02-09","2027-03-24","2027-03-25","2027-03-26","2027-04-02","2027-05-25","2027-06-17","2027-07-09","2027-08-17","2027-10-12","2027-12-08","2027-12-24","2027-12-31"],"cer":{"2025-06-01":590.0693,"2025-06-02":590.5952,"2025-06-03":591.1216,"2025-06-04":591.6484,"2025-06-05":592.1756,"2025-06-06":592.7034,"2025-06-07":593.2316,"2025-06-08":593.7603,"2025-06-09":594.2895,"2025-06-10":594.8191,"2025-06-11":595.3492,"2025-06-12":595.8798,"2025-06-13":596.4109,"2025-06-14":596.9424,"2025-06-15":597.4744,"2025-06-16":597.771,"2025-06-17":598.0677,"2025-06-18":598.3646,"2025-06-19":598.6616,"2025-06-20":598.9588,"2025-06-21":599.2561,"2025-06-22":599.5536,"2025-06-23":599.8512,"2025-06-24":600.149,"2025-06-25":600.4469,"2025-06-26":600.745,"2025-06-27":601.0432,"2025-06-28":601.3416,"2025-06-29":601.6401,"2025-06-30":601.9388,"2025-07-01":602.2376,"2025-07-02":602.5365,"2025-07-03":602.8356,"2025-07-04":603.1349,"2025-07-05":603.4343,"2025-07-06":603.7338,"2025-07-07":604.0335,"2025-07-08":604.3334,"2025-07-09":604.6334,"2025-07-10":604.9335,"2025-07-11":605.2338,"2025-07-12":605.5343,"2025-07-13":605.8349,"2025-07-14":606.1356,"2025-07-15":606.4365,"2025-07-16":606.7471,"2025-07-17":607.0579,"2025-07-18":607.3688,"2025-07-19":607.6799,"2025-07-20":607.9911,"2025-07-21":608.3025,"2025-07-22":608.6141,"2025-07-23":608.9258,"2025-07-24":609.2376,"2025-07-25":609.5497,"2025-07-26":609.8619,"2025-07-27":610.1742,"2025-07-28":610.4867,"2025-07-29":610.7994,"2025-07-30":611.1123,"2025-07-31":611.4253,"2025-08-01":611.7384,"2025-08-02":612.0517,"2025-08-03":612.3652,"2025-08-04":612.6788,"2025-08-05":612.9926,"2025-08-06":613.3066,"2025-08-07":613.6207,"2025-08-08":613.935,"2025-08-09":614.2494,"2025-08-10":614.564,"2025-08-11":614.8788,"2025-08-12":615.1937,"2025-08-13":615.5088,"2025-08-14":615.8241,"2025-08-15":616.1395,"2025-08-16":616.5137,"2025-08-17":616.8881,"2025-08-18":617.2628,"2025-08-19":617.6377,"2025-08-20":618.0128,"2025-08-21":618.3881,"2025-08-22":618.7637,"2025-08-23":619.1395,"2025-08-24":619.5155,"2025-08-25":619.8918,"2025-08-26":620.2683,"2025-08-27":620.645,"2025-08-28":621.0219,"2025-08-29":621.3991,"2025-08-30":621.7765,"2025-08-31":622.1541,"2025-09-01":622.532,"2025-09-02":622.9101,"2025-09-03":623.2884,"2025-09-04":623.6669,"2025-09-05":624.0457,"2025-09-06":624.4247,"2025-09-07":624.8039,"2025-09-08":625.1834,"2025-09-09":625.5631,"2025-09-10":625.943,"2025-09-11":626.3232,"2025-09-12":626.7036,"2025-09-13":627.0842,"2025-09-14":627.465,"2025-09-15":627.8461,"2025-09-16":628.2402,"2025-09-17":628.6344,"2025-09-18":629.029,"2025-09-19":629.4237,"2025-09-20":629.8188,"2025-09-21":630.214,"2025-09-22":630.6095,"2025-09-23":631.0053,"2025-09-24":631.4013,"2025-09-25":631.7976,"2025-09-26":632.1941,"2025-09-27":632.5908,"2025-09-28":632.9878,"2025-09-29":633.3851,"2025-09-30":633.7826,"2025-10-01":634.1804,"2025-10-02":634.5784,"2025-10-03":634.9766,"2025-10-04":635.3751,"2025-10-05":635.7739,"2025-10-06":636.1729,"2025-10-07":636.5721,"2025-10-08":636.9716,"2025-10-09":637.3714,"2025-10-10":637.7714,"2025-10-11":638.1717,"2025-10-12":638.5722,"2025-10-13":638.9729,"2025-10-14":639.3739,"2025-10-15":639.7752,"2025-10-16":640.2043,"2025-10-17":640.6336,"2025-10-18":641.0632,"2025-10-19":641.4931,"2025-10-20":641.9233,"2025-10-21":642.3538,"2025-10-22":642.7846,"2025-10-23":643.2157,"2025-10-24":643.6471,"2025-10-25":644.0787,"2025-10-26":644.5106,"2025-10-27":644.9429,"2025-10-28":645.3754,"2025-10-29":645.8082,"2025-10-30":646.2413,"2025-10-31":646.6747,"2025-11-01":647.1084,"2025-11-02":647.5423,"2025-11-03":647.9766,"2025-11-04":648.4111,"2025-11-05":648.846,"2025-11-06":649.2811,"2025-11-07":649.7165,"2025-11-08":650.1523,"2025-11-09":650.5883,"2025-11-10":651.0246,"2025-11-11":651.4612,"2025-11-12":651.8981,"2025-11-13":652.3352,"2025-11-14":652.7727,"2025-11-15":653.2105,"2025-11-16":653.7058,"2025-11-17":654.2015,"2025-11-18":654.6975,"2025-11-19":655.194,"2025-11-20":655.6908,"2025-11-21":656.188,"2025-11-22":656.6856,"2025-11-23":657.1835,"2025-11-24":657.6818,"2025-11-25":658.1805,"2025-11-26":658.6796,"2025-11-27":659.1791,"2025-11-28":659.6789,"2025-11-29":660.1791,"2025-11-30":660.6797,"2025-12-01":661.1807,"2025-12-02":661.682,"2025-12-03":662.1838,"2025-12-04":662.6859,"2025-12-05":663.1884,"2025-12-06":663.6913,"2025-12-07":664.1945,"2025-12-08":664.6981,"2025-12-09":665.2022,"2025-12-10":665.7066,"2025-12-11":666.2114,"2025-12-12":666.7165,"2025-12-13":667.2221,"2025-12-14":667.728,"2025-12-15":668.2343,"2025-12-16":668.7668,"2025-12-17":669.2997,"2025-12-18":669.8331,"2025-12-19":670.3668,"2025-12-20":670.901,"2025-12-21":671.4356,"2025-12-22":671.9706,"2025-12-23":672.5061,"2025-12-24":673.042,"2025-12-25":673.5783,"2025-12-26":674.1151,"2025-12-27":674.6522,"2025-12-28":675.1898,"2025-12-29":675.7279,"2025-12-30":676.2663,"2025-12-31":676.8052,"2026-01-01":677.3445,"2026-01-02":677.8842,"2026-01-03":678.4244,"2026-01-04":678.965,"2026-01-05":679.5061,"2026-01-06":680.0475,"2026-01-07":680.5894,"2026-01-08":681.1318,"2026-01-09":681.6745,"2026-01-10":682.2177,"2026-01-11":682.7613,"2026-01-12":683.3054,"2026-01-13":683.8499,"2026-01-14":684.3948,"2026-01-15":684.9402,"2026-01-16":685.5506,"2026-01-17":686.1616,"2026-01-18":686.7731,"2026-01-19":687.3852,"2026-01-20":687.9978,"2026-01-21":688.6109,"2026-01-22":689.2246,"2026-01-23":689.8388,"2026-01-24":690.4536,"2026-01-25":691.069,"2026-01-26":691.6849,"2026-01-27":692.3013,"2026-01-28":692.9183,"2026-01-29":693.5358,"2026-01-30":694.1539,"2026-01-31":694.7725,"2026-02-01":695.3917,"2026-02-02":696.0115,"2026-02-03":696.6318,"2026-02-04":697.2526,"2026-02-05":697.874,"2026-02-06":698.4959,"2026-02-07":699.1185,"2026-02-08":699.7415,"2026-02-09":700.3651,"2026-02-10":700.9893,"2026-02-11":701.614,"2026-02-12":702.2393,"2026-02-13":702.8652,"2026-02-14":703.491555,"2026-02-15":704.118513,"2026-02-16":704.837771,"2026-02-17":705.557764,"2026-02-18":706.278493,"2026-02-19":706.999958,"2026-02-20":707.72216,"2026-02-21":708.445099,"2026-02-22":709.168777,"2026-02-23":709.893195,"2026-02-24":710.618352,"2026-02-25":711.34425,"2026-02-26":712.07089,"2026-02-27":712.798271,"2026-02-28":713.526396,"2026-03-01":714.255265,"2026-03-02":714.984878,"2026-03-03":715.715236,"2026-03-04":716.446341,"2026-03-05":717.178192,"2026-03-06":717.910791,"2026-03-07":718.644139,"2026-03-08":719.378235,"2026-03-09":720.113081,"2026-03-10":720.848678,"2026-03-11":721.585027,"2026-03-12":722.322127,"2026-03-13":723.059981,"2026-03-14":723.798588,"2026-03-15":724.53795,"2026-03-16":725.206409,"2026-03-17":725.875486,"2026-03-18":726.545179,"2026-03-19":727.215491,"2026-03-20":727.886421,"2026-03-21":728.55797,"2026-03-22":729.230139,"2026-03-23":729.902927,"2026-03-24":730.576337,"2026-03-25":731.250367,"2026-03-26":731.92502,"2026-03-27":732.600295,"2026-03-28":733.276193,"2026-03-29":733.952715,"2026-03-30":734.62986,"2026-03-31":735.307631,"2026-04-01":735.986027,"2026-04-02":736.665048,"2026-04-03":737.344697,"2026-04-04":738.024972,"2026-04-05":738.705875,"2026-04-06":739.387406,"2026-04-07":740.069566,"2026-04-08":740.752355,"2026-04-09":741.435774,"2026-04-10":742.119824,"2026-04-11":742.804504,"2026-04-12":743.489817,"2026-04-13":744.175761,"2026-04-14":744.862339,"2026-04-15":745.54955,"2026-04-16":746.380923,"2026-04-17":747.213222,"2026-04-18":748.04645,"2026-04-19":748.880607,"2026-04-20":749.715694,"2026-04-21":750.551712,"2026-04-22":751.388663,"2026-04-23":752.226547,"2026-04-24":753.065365,"2026-04-25":753.905119,"2026-04-26":754.745809,"2026-04-27":755.587436,"2026-04-28":756.430002,"2026-04-29":757.273508,"2026-04-30":758.117954,"2026-05-01":758.963342,"2026-05-02":759.809672,"2026-05-03":760.656946,"2026-05-04":761.505166,"2026-05-05":762.35433,"2026-05-06":763.204442,"2026-05-07":764.055502,"2026-05-08":764.907511,"2026-05-09":765.76047,"2026-05-10":766.61438,"2026-05-11":767.469242,"2026-05-12":768.325058,"2026-05-13":769.181828,"2026-05-14":770.039553,"2026-05-15":770.898235,"2026-05-16":771.536797,"2026-05-17":772.175887,"2026-05-18":772.815507,"2026-05-19":773.455657,"2026-05-20":774.096337,"2026-05-21":774.737548,"2026-05-22":775.37929,"2026-05-23":776.021564,"2026-05-24":776.664369,"2026-05-25":777.307707,"2026-05-26":777.951578,"2026-05-27":778.595983,"2026-05-28":779.240921,"2026-05-29":779.886393,"2026-05-30":780.5324,"2026-05-31":781.178942,"2026-06-01":781.82602,"2026-06-02":782.473633,"2026-06-03":783.121784,"2026-06-04":783.77047,"2026-06-05":784.419695,"2026-06-06":785.069457,"2026-06-07":785.719757,"2026-06-08":786.370596,"2026-06-09":787.021974,"2026-06-10":787.673892,"2026-06-11":788.326349,"2026-06-12":788.979347,"2026-06-13":789.632886,"2026-06-14":790.286967,"2026-06-15":790.941589,"2026-06-16":791.489705,"2026-06-17":792.0382,"2026-06-18":792.587076,"2026-06-19":793.136332,"2026-06-20":793.685968,"2026-06-21":794.235986,"2026-06-22":794.786384,"2026-06-23":795.337164,"2026-06-24":795.888326,"2026-06-25":796.43987,"2026-06-26":796.991796,"2026-06-27":797.544104,"2026-06-28":798.096795,"2026-06-29":798.649869,"2026-06-30":799.203327,"2026-07-01":799.757168,"2026-07-02":800.311393,"2026-07-03":800.866001,"2026-07-04":801.420995,"2026-07-05":801.976372,"2026-07-06":802.532135,"2026-07-07":803.088283,"2026-07-08":803.644816,"2026-07-09":804.201735,"2026-07-10":804.75904,"2026-07-11":805.316731,"2026-07-12":805.874808,"2026-07-13":806.433273,"2026-07-14":806.992124,"2026-07-15":807.551362,"2026-07-16":808.041819,"2026-07-17":808.532573,"2026-07-18":809.023625,"2026-07-19":809.514976,"2026-07-20":810.006625,"2026-07-21":810.498572,"2026-07-22":810.990819,"2026-07-23":811.483364,"2026-07-24":811.976209,"2026-07-25":812.469352,"2026-07-26":812.962796,"2026-07-27":813.456539,"2026-07-28":813.950581,"2026-07-29":814.444924,"2026-07-30":814.939567,"2026-07-31":815.434511,"2026-08-01":815.929755,"2026-08-02":816.4253,"2026-08-03":816.921146,"2026-08-04":817.417293,"2026-08-05":817.913741,"2026-08-06":818.410491,"2026-08-07":818.907543,"2026-08-08":819.404896,"2026-08-09":819.902552,"2026-08-10":820.400509,"2026-08-11":820.89877,"2026-08-12":821.397332,"2026-08-13":821.896198,"2026-08-14":822.395367,"2026-08-15":822.894838,"2026-08-16":823.446696,"2026-08-17":823.998923,"2026-08-18":824.551521,"2026-08-19":825.104489,"2026-08-20":825.657828,"2026-08-21":826.211539,"2026-08-22":826.76562,"2026-08-23":827.320074,"2026-08-24":827.874899,"2026-08-25":828.430096,"2026-08-26":828.985665,"2026-08-27":829.541607,"2026-08-28":830.097922,"2026-08-29":830.65461,"2026-08-30":831.211671,"2026-08-31":831.769106,"2026-09-01":832.326915,"2026-09-02":832.885098,"2026-09-03":833.443655,"2026-09-04":834.002587,"2026-09-05":834.561893,"2026-09-06":835.121575,"2026-09-07":835.681632,"2026-09-08":836.242064,"2026-09-09":836.802873,"2026-09-10":837.364057,"2026-09-11":837.925618,"2026-09-12":838.487555,"2026-09-13":839.04987,"2026-09-14":839.612561,"2026-09-15":840.17563,"2026-09-16":840.64786,"2026-09-17":841.120357,"2026-09-18":841.593118,"2026-09-19":842.066145,"2026-09-20":842.539439,"2026-09-21":843.012998,"2026-09-22":843.486823,"2026-09-23":843.960915,"2026-09-24":844.435273,"2026-09-25":844.909898,"2026-09-26":845.38479,"2026-09-27":845.859948,"2026-09-28":846.335374,"2026-09-29":846.811066,"2026-09-30":847.287027,"2026-10-01":847.763254,"2026-10-02":848.23975,"2026-10-03":848.716513,"2026-10-04":849.193544,"2026-10-05":849.670843,"2026-10-06":850.148411,"2026-10-07":850.626247,"2026-10-08":851.104351,"2026-10-09":851.582724,"2026-10-10":852.061367,"2026-10-11":852.540278,"2026-10-12":853.019458,"2026-10-13":853.498908,"2026-10-14":853.978627,"2026-10-15":854.458616,"2026-10-16":854.977561,"2026-10-17":855.496821,"2026-10-18":856.016396,"2026-10-19":856.536287,"2026-10-20":857.056494,"2026-10-21":857.577017,"2026-10-22":858.097856,"2026-10-23":858.619011,"2026-10-24":859.140482,"2026-10-25":859.662271,"2026-10-26":860.184376,"2026-10-27":860.706799,"2026-10-28":861.229538,"2026-10-29":861.752596,"2026-10-30":862.27597,"2026-10-31":862.799663,"2026-11-01":863.323674,"2026-11-02":863.848003,"2026-11-03":864.37265,"2026-11-04":864.897616,"2026-11-05":865.422901,"2026-11-06":865.948505,"2026-11-07":866.474429,"2026-11-08":867.000671,"2026-11-09":867.527233,"2026-11-10":868.054115,"2026-11-11":868.581317,"2026-11-12":869.10884,"2026-11-13":869.636682,"2026-11-14":870.164845,"2026-11-15":870.693329,"2026-11-16":871.325145,"2026-11-17":871.957418,"2026-11-18":872.590151,"2026-11-19":873.223343,"2026-11-20":873.856994,"2026-11-21":874.491105,"2026-11-22":875.125676,"2026-11-23":875.760708,"2026-11-24":876.3962,"2026-11-25":877.032154,"2026-11-26":877.668569,"2026-11-27":878.305446,"2026-11-28":878.942785,"2026-11-29":879.580586,"2026-11-30":880.218851,"2026-12-01":880.857578,"2026-12-02":881.496769,"2026-12-03":882.136424,"2026-12-04":882.776543,"2026-12-05":883.417126,"2026-12-06":884.058174,"2026-12-07":884.699688,"2026-12-08":885.341667,"2026-12-09":885.984112,"2026-12-10":886.627023,"2026-12-11":887.2704,"2026-12-12":887.914245,"2026-12-13":888.558556,"2026-12-14":889.203335,"2026-12-15":889.848583,"2026-12-16":890.27606,"2026-12-17":890.703742,"2026-12-18":891.13163,"2026-12-19":891.559724,"2026-12-20":891.988023,"2026-12-21":892.416528,"2026-12-22":892.845239,"2026-12-23":893.274156,"2026-12-24":893.703278,"2026-12-25":894.132607,"2026-12-26":894.562142,"2026-12-27":894.991884,"2026-12-28":895.421832,"2026-12-29":895.851987,"2026-12-30":896.282348,"2026-12-31":896.712916,"2027-01-01":897.14369,"2027-01-02":897.574672,"2027-01-03":898.005861,"2027-01-04":898.437257,"2027-01-05":898.86886,"2027-01-06":899.30067,"2027-01-07":899.732688,"2027-01-08":900.164914,"2027-01-09":900.597347,"2027-01-10":901.029988,"2027-01-11":901.462836,"2027-01-12":901.895893,"2027-01-13":902.329157,"2027-01-14":902.76263,"2027-01-15":903.196311},"corte":"2027-01-15","ipc":[{"type":"Dato","month":"2026-04","ipc":0.026,"end":"2026-06-15"},{"type":"Dato","month":"2026-05","ipc":0.021,"end":"2026-07-15"},{"type":"Dato","month":"2026-06","ipc":0.019,"end":"2026-08-15"},{"type":"Dato","month":"2026-07","ipc":0.021,"end":"2026-09-15"},{"type":"Dato","month":"2026-08","ipc":0.017,"end":"2026-10-15"},{"type":"Dato","month":"2026-09","ipc":0.019,"end":"2026-11-15"},{"type":"Dato","month":"2026-10","ipc":0.022,"end":"2026-12-15"},{"type":"Dato","month":"2026-11","ipc":0.015,"end":"2027-01-15"},{"type":"Est.","month":"2026-12","ipc":0.015,"end":"2027-02-15"},{"type":"Est.","month":"2027-01","ipc":0.017,"end":"2027-03-15"},{"type":"Est.","month":"2027-02","ipc":0.017,"end":"2027-04-15"},{"type":"Est.","month":"2027-03","ipc":0.017,"end":"2027-05-15"},{"type":"Est.","month":"2027-04","ipc":0.017,"end":"2027-06-15"},{"type":"Est.","month":"2027-05","ipc":0.017,"end":"2027-07-15"},{"type":"Est.","month":"2027-06","ipc":0.018,"end":"2027-08-15"},{"type":"Est.","month":"2027-07","ipc":0.018,"end":"2027-09-15"},{"type":"Est.","month":"2027-08","ipc":0.017,"end":"2027-10-15"},{"type":"Est.","month":"2027-09","ipc":0.017,"end":"2027-11-15"},{"type":"Est.","month":"2027-10","ipc":0.017,"end":"2027-12-15"},{"type":"Est.","month":"2027-11","ipc":0.017,"end":"2028-01-15"},{"type":"Est.","month":"2027-12","ipc":0.017,"end":"2028-02-15"},{"type":"Est.","month":"2028-01","ipc":0.017,"end":"2028-03-15"},{"type":"Est.","month":"2028-02","ipc":0.017,"end":"2028-04-15"},{"type":"Est.","month":"2028-03","ipc":0.017,"end":"2028-05-15"},{"type":"Est.","month":"2028-04","ipc":0.017,"end":"2028-06-15"},{"type":"Est.","month":"2028-05","ipc":0.017,"end":"2028-07-15"},{"type":"Est.","month":"2028-06","ipc":0.017,"end":"2028-08-15"},{"type":"Est.","month":"2028-07","ipc":0.017,"end":"2028-09-15"},{"type":"Est.","month":"2028-08","ipc":0.017,"end":"2028-10-15"}],"tamar":{"2025-10-01":0.42875,"2025-10-02":0.42,"2025-10-03":0.44125,"2025-10-06":0.4475,"2025-10-07":0.47125,"2025-10-08":0.501875,"2025-10-09":0.54375,"2025-10-13":0.5375,"2025-10-14":0.59125,"2025-10-15":0.66,"2025-10-16":0.60125,"2025-10-17":0.579375,"2025-10-20":0.530625,"2025-10-21":0.528125,"2025-10-22":0.536875,"2025-10-23":0.54875,"2025-10-24":0.585,"2025-10-27":0.459375,"2025-10-28":0.491875,"2025-10-29":0.44625,"2025-10-30":0.43375,"2025-10-31":0.383125,"2025-11-03":0.3675,"2025-11-04":0.375625,"2025-11-05":0.363125,"2025-11-07":0.348125,"2025-11-10":0.3475,"2025-11-11":0.35,"2025-11-12":0.34625,"2025-11-13":0.339375,"2025-11-14":0.334375,"2025-11-17":0.33,"2025-11-18":0.335,"2025-11-19":0.338125,"2025-11-20":0.316875,"2025-11-25":0.320625,"2025-11-26":0.316875,"2025-11-27":0.3175,"2025-11-28":0.314375,"2025-12-01":0.309375,"2025-12-02":0.296875,"2025-12-03":0.278125,"2025-12-04":0.26625,"2025-12-05":0.268125,"2025-12-09":0.264375,"2025-12-10":0.266875,"2025-12-11":0.2675,"2025-12-12":0.2675,"2025-12-15":0.2675,"2025-12-16":0.27125,"2025-12-17":0.27375,"2025-12-18":0.273125,"2025-12-19":0.2825,"2025-12-22":0.28375,"2025-12-23":0.294375,"2025-12-26":0.286875,"2025-12-29":0.279375,"2025-12-30":0.28875,"2026-01-02":0.29375,"2026-01-05":0.2875,"2026-01-06":0.29375,"2026-01-07":0.3175,"2026-01-08":0.33125,"2026-01-09":0.32625,"2026-01-12":0.324375,"2026-01-13":0.344375,"2026-01-14":0.349375,"2026-01-15":0.356875,"2026-01-16":0.355625,"2026-01-19":0.366875,"2026-01-20":0.366875,"2026-01-21":0.369375,"2026-01-22":0.380625,"2026-01-23":0.378125,"2026-01-26":0.35625,"2026-01-27":0.345,"2026-01-28":0.32625,"2026-01-29":0.3175,"2026-01-30":0.329375,"2026-02-02":0.326875,"2026-02-03":0.34,"2026-02-04":0.325625,"2026-02-05":0.321875,"2026-02-06":0.318125,"2026-02-09":0.311875,"2026-02-10":0.31375,"2026-02-11":0.315625,"2026-02-12":0.32375,"2026-02-13":0.334375,"2026-02-18":0.336875,"2026-02-19":0.34625,"2026-02-20":0.34875,"2026-02-23":0.365,"2026-02-24":0.35625,"2026-02-25":0.3325,"2026-02-26":0.3125,"2026-02-27":0.310625,"2026-03-02":0.3075,"2026-03-03":0.31,"2026-03-04":0.31,"2026-03-05":0.3125,"2026-03-06":0.30875,"2026-03-09":0.30875,"2026-03-10":0.310625,"2026-03-11":0.31,"2026-03-12":0.31,"2026-03-13":0.310625,"2026-03-16":0.30625,"2026-03-17":0.288125,"2026-03-18":0.271875,"2026-03-19":0.265625,"2026-03-20":0.2675,"2026-03-25":0.264375,"2026-03-26":0.263125,"2026-03-27":0.26125,"2026-03-30":0.261875,"2026-03-31":0.263125,"2026-04-01":0.2625,"2026-04-06":0.26125,"2026-04-07":0.261875,"2026-04-08":0.25625,"2026-04-09":0.234375,"2026-04-10":0.228125,"2026-04-13":0.225,"2026-04-14":0.230625,"2026-04-15":0.22875,"2026-04-16":0.23125,"2026-04-17":0.2275,"2026-04-20":0.223125,"2026-04-21":0.224375,"2026-04-22":0.225,"2026-04-23":0.225625,"2026-04-24":0.224375,"2026-04-27":0.223125,"2026-04-28":0.22625,"2026-04-29":0.22625,"2026-04-30":0.23125,"2026-05-04":0.23125,"2026-05-05":0.234375,"2026-05-06":0.2275,"2026-05-07":0.228125,"2026-05-08":0.225625,"2026-05-11":0.2275,"2026-05-12":0.22625,"2026-05-13":0.225,"2026-05-14":0.228125,"2026-05-15":0.228125,"2026-05-18":0.228125,"2026-05-19":0.229375,"2026-05-20":0.2275,"2026-05-21":0.229375,"2026-05-22":0.229375,"2026-05-26":0.228125,"2026-05-27":0.228125,"2026-05-28":0.23,"2026-05-29":0.2225,"2026-06-01":0.229375,"2026-06-02":0.2275,"2026-06-03":0.22125,"2026-06-04":0.2225,"2026-06-05":0.218125,"2026-06-08":0.21625,"2026-06-09":0.215,"2026-06-10":0.215625,"2026-06-11":0.215,"2026-06-12":0.21375,"2026-06-16":0.2175,"2026-06-17":0.219375,"2026-06-18":0.2225,"2026-06-19":0.221875,"2026-06-22":0.22375,"2026-06-23":0.225,"2026-06-24":0.2225,"2026-06-25":0.228125,"2026-06-26":0.225625,"2026-06-29":0.229375,"2026-06-30":0.226875,"2026-07-01":0.221875,"2026-07-02":0.22125,"2026-07-03":0.21875,"2026-07-06":0.219375,"2026-07-07":0.219375,"2026-07-08":0.219375,"2026-07-13":0.224375,"2026-07-14":0.22625,"2026-07-15":0.22625,"2026-07-16":0.22625,"2026-07-17":0.22875,"2026-07-20":0.226875,"2026-07-21":0.229375,"2026-07-22":0.229375,"2026-07-23":0.229375,"2026-07-24":0.226875,"2026-07-27":0.228125,"2026-07-28":0.22875,"2026-07-29":0.22375,"2026-07-30":0.22875,"2026-07-31":0.233125,"2026-08-03":0.229375,"2026-08-04":0.23125,"2026-08-05":0.22875,"2026-08-06":0.2325,"2026-08-07":0.23375,"2026-08-10":0.233125,"2026-08-11":0.23875,"2026-08-12":0.231875,"2026-08-13":0.241875,"2026-08-14":0.245625,"2026-08-18":0.245,"2026-08-19":0.251875,"2026-08-20":0.265,"2026-08-21":0.253125,"2026-08-24":0.250625,"2026-08-25":0.2525,"2026-08-26":0.25125,"2026-08-27":0.251875,"2026-08-28":0.24625,"2026-08-31":0.246875,"2026-09-01":0.238125,"2026-09-02":0.245,"2026-09-03":0.2425,"2026-09-04":0.240625,"2026-09-07":0.241875,"2026-09-08":0.24,"2026-09-09":0.235625,"2026-09-10":0.238125,"2026-09-11":0.234375,"2026-09-14":0.23625,"2026-09-15":0.23625,"2026-09-16":0.23625,"2026-09-17":0.235625,"2026-09-18":0.2325,"2026-09-21":0.235,"2026-09-22":0.23625,"2026-09-23":0.236875,"2026-09-24":0.2375,"2026-09-25":0.23625,"2026-09-28":0.234375,"2026-09-29":0.243125,"2026-09-30":0.24125,"2026-10-01":0.244375,"2026-10-02":0.245625,"2026-10-05":0.2375,"2026-10-06":0.241875,"2026-10-07":0.24,"2026-10-08":0.24125,"2026-10-09":0.240625,"2026-10-13":0.238125,"2026-10-14":0.245625,"2026-10-15":0.245,"2026-10-16":0.24625,"2026-10-19":0.24,"2026-10-20":0.24375,"2026-10-21":0.241875,"2026-10-22":0.245,"2026-10-23":0.24375,"2026-10-26":0.24125,"2026-10-27":0.245625,"2026-10-28":0.235625,"2026-10-29":0.24125,"2026-10-30":0.240625,"2026-11-02":0.239375,"2026-11-03":0.24,"2026-11-04":0.235625,"2026-11-05":0.24125,"2026-11-11":0.244375,"2026-11-12":0.243125,"2026-11-13":0.24125,"2026-11-16":0.24125,"2026-11-17":0.24,"2026-11-18":0.234375,"2026-11-19":0.236875,"2026-11-20":0.2375,"2026-11-24":0.234375,"2026-11-25":0.234375,"2026-11-26":0.239375,"2026-11-27":0.233125,"2026-11-30":0.23875,"2026-12-01":0.2425,"2026-12-02":0.24125,"2026-12-03":0.2475,"2026-12-04":0.245625,"2026-12-09":0.2475,"2026-12-10":0.250625,"2026-12-11":0.2525,"2026-12-14":0.253125,"2026-12-15":0.25125,"2026-12-16":0.256875,"2026-12-17":0.25375,"2026-12-18":0.245,"2026-12-21":0.249375},"letras":[{"t":"T15E7","tem":0.0205,"emi":"2025-01-31","vto":"2027-01-15","bid":159.164,"ask":159.17},{"t":"S29E7","tem":0.0225,"emi":"2026-08-31","vto":"2027-01-29","bid":109.305,"ask":109.319},{"t":"S16F7","tem":0.022,"emi":"2026-11-30","vto":"2027-02-16","bid":102.121,"ask":102.14},{"t":"S26F7","tem":0.021,"emi":"2026-10-30","vto":"2027-02-26","bid":104.001,"ask":104.019},{"t":"S16A7","tem":0.0236,"emi":"2026-12-15","vto":"2027-04-16","bid":101.64,"ask":101.65},{"t":"T30A7","tem":0.0255,"emi":"2025-10-31","vto":"2027-04-30","bid":144.12,"ask":144.135},{"t":"T31Y7","tem":0.024,"emi":"2025-12-15","vto":"2027-05-31","bid":135.731,"ask":135.75},{"t":"T30J7","tem":0.0258,"emi":"2026-01-16","vto":"2027-06-30","bid":136.277,"ask":136.288},{"t":"S16L7","tem":0.025,"emi":"2026-11-30","vto":"2027-07-16","bid":103.478,"ask":103.519},{"t":"S31G7","tem":0.026,"emi":"2026-12-15","vto":"2027-08-31","bid":102.69,"ask":102.695}],"cuponFijo":[{"t":"TY30P","bid":102.35,"ask":102.4,"flows":[{"d":"2025-06-04","res":null,"am":0,"cup":0,"cf":0,"rate":0.295},{"d":"2025-11-30","res":null,"am":0,"cup":14.4222,"cf":14.4222,"rate":0.295},{"d":"2026-05-30","res":null,"am":0,"cup":14.75,"cf":14.75,"rate":0.295},{"d":"2026-11-30","res":null,"am":0,"cup":14.75,"cf":14.75,"rate":0.295},{"d":"2027-05-30","res":null,"am":0,"cup":14.75,"cf":14.75,"rate":0.295},{"d":"2027-11-30","res":null,"am":0,"cup":14.75,"cf":14.75,"rate":0.295},{"d":"2028-05-30","res":null,"am":0,"cup":14.75,"cf":14.75,"rate":0.295},{"d":"2028-11-30","res":null,"am":0,"cup":14.75,"cf":14.75,"rate":0.295},{"d":"2029-05-30","res":null,"am":0,"cup":14.75,"cf":14.75,"rate":0.295},{"d":"2029-11-30","res":null,"am":0,"cup":14.75,"cf":14.75,"rate":0.295},{"d":"2030-05-30","res":null,"am":100,"cup":14.75,"cf":114.75,"rate":0.295}]},{"t":"TY30P-PUT","bid":102.35,"ask":102.4,"flows":[{"d":"2025-06-04","res":null,"am":0,"cup":0,"cf":0,"rate":0.295},{"d":"2025-11-30","res":null,"am":0,"cup":14.4222,"cf":14.4222,"rate":0.295},{"d":"2026-05-30","res":null,"am":0,"cup":14.75,"cf":14.75,"rate":0.295},{"d":"2026-11-30","res":null,"am":0,"cup":14.75,"cf":14.75,"rate":0.295},{"d":"2027-05-30","res":null,"am":100,"cup":14.75,"cf":114.75,"rate":0.295}]}],"cerBonds":[{"t":"TZXM7","bid":241.7,"ask":241.75,"base":361.317603,"flows":[{"d":"2027-03-30","res":100,"am":100,"int":0,"cer":886.6270227622216}]},{"t":"TZXA7","bid":133.2,"ask":133.5,"base":651.8981,"flows":[{"d":"2027-04-30","res":100,"am":100,"int":0,"cer":886.6270227622216}]},{"t":"TZXY7","bid":131.1,"ask":131.15,"base":659.6789,"flows":[{"d":"2027-05-31","res":100,"am":100,"int":0,"cer":886.6270227622216}]},{"t":"TZX27","bid":429.55,"ask":430.75,"base":200.388015,"flows":[{"d":"2027-06-30","res":100,"am":100,"int":0,"cer":886.6270227622216}]},{"t":"TZXS7","bid":116.1,"ask":116.15,"base":723.059981,"flows":[{"d":"2027-09-30","res":100,"am":100,"int":0,"cer":886.6270227622216}]},{"t":"TX28","bid":1451,"ask":1454.5,"base":22.5439511,"flows":[{"d":"2026-11-09","res":50,"am":10,"int":0.0225,"cer":858.6190107502073},{"d":"2027-05-09","res":40,"am":10,"int":0.0225,"cer":886.6270227622216},{"d":"2027-11-09","res":30,"am":10,"int":0.0225,"cer":886.6270227622216},{"d":"2028-05-09","res":20,"am":10,"int":0.0225,"cer":886.6270227622216},{"d":"2028-11-09","res":10,"am":10,"int":0.0225,"cer":886.6270227622216}]},{"t":"TZXO7","bid":104.85,"ask":105,"base":791.4897046508124,"flows":[{"d":"2026-06-30","res":100,"am":0,"int":0,"cer":791.4897046508124},{"d":"2027-10-29","res":100,"am":100,"int":0,"cer":886.6270227622216}]},{"t":"TZXD7","bid":297.65,"ask":297.7,"base":271.047556,"flows":[{"d":"2027-12-15","res":100,"am":100,"int":0,"cer":886.6270227622216}]},{"t":"TZXM8","bid":107.6,"ask":107.75,"base":725.206409,"flows":[{"d":"2028-03-31","res":100,"am":100,"int":0,"cer":886.6270227622216}]},{"t":"TZX28","bid":373.35,"ask":373.6,"base":200.388015,"flows":[{"d":"2028-06-30","res":100,"am":100,"int":0,"cer":886.6270227622216}]},{"t":"TZXS8","bid":100.95,"ask":101.25,"base":723.059981,"flows":[{"d":"2028-09-29","res":100,"am":100,"int":0,"cer":886.6270227622216}]},{"t":"TZXD8","bid":91,"ask":91.49,"base":791.4897046508124,"flows":[{"d":"2026-06-30","res":100,"am":0,"int":0,"cer":791.4897046508124},{"d":"2028-12-15","res":100,"am":100,"int":0,"cer":886.6270227622216}]},{"t":"TZXM9","bid":97.25,"ask":97.4,"base":725.206409,"flows":[{"d":"2029-03-28","res":100,"am":100,"int":0,"cer":886.6270227622216}]},{"t":"TX31","bid":1466.5,"ask":1467,"base":46.9130016,"flows":[{"d":"2026-11-30","res":100,"am":0,"int":0.025,"cer":869.6366821720194},{"d":"2027-05-30","res":100,"am":10,"int":0.025,"cer":886.6270227622216},{"d":"2027-11-30","res":90,"am":10,"int":0.025,"cer":886.6270227622216},{"d":"2028-05-30","res":80,"am":10,"int":0.025,"cer":886.6270227622216},{"d":"2028-11-30","res":70,"am":10,"int":0.025,"cer":886.6270227622216},{"d":"2029-05-30","res":60,"am":10,"int":0.025,"cer":886.6270227622216},{"d":"2029-11-30","res":50,"am":10,"int":0.025,"cer":886.6270227622216},{"d":"2030-05-30","res":40,"am":10,"int":0.025,"cer":886.6270227622216},{"d":"2030-11-30","res":30,"am":10,"int":0.025,"cer":886.6270227622216},{"d":"2031-05-30","res":20,"am":10,"int":0.025,"cer":886.6270227622216},{"d":"2031-11-30","res":10,"am":10,"int":0.025,"cer":886.6270227622216}]},{"t":"DICP","bid":49820,"ask":49850,"base":1.4551,"flows":[{"d":"2026-06-30","res":101.59,"am":6.35,"int":0.0583,"cer":791.4897046508124},{"d":"2026-12-31","res":95.24,"am":6.35,"int":0.0583,"cer":889.8485825043903},{"d":"2027-06-30","res":88.88999999999999,"am":6.35,"int":0.0583,"cer":886.6270227622216},{"d":"2027-12-31","res":82.53999999999999,"am":6.35,"int":0.0583,"cer":886.6270227622216},{"d":"2028-06-30","res":76.19,"am":6.35,"int":0.0583,"cer":886.6270227622216},{"d":"2028-12-31","res":69.83999999999999,"am":6.35,"int":0.0583,"cer":886.6270227622216},{"d":"2029-06-30","res":63.48999999999999,"am":6.35,"int":0.0583,"cer":886.6270227622216},{"d":"2029-12-31","res":57.139999999999986,"am":6.35,"int":0.0583,"cer":886.6270227622216},{"d":"2030-06-30","res":50.78999999999999,"am":6.35,"int":0.0583,"cer":886.6270227622216},{"d":"2030-12-31","res":44.44,"am":6.35,"int":0.0583,"cer":886.6270227622216},{"d":"2031-06-30","res":38.09,"am":6.35,"int":0.0583,"cer":886.6270227622216},{"d":"2031-12-31","res":31.74000000000001,"am":6.35,"int":0.0583,"cer":886.6270227622216},{"d":"2032-06-30","res":25.390000000000015,"am":6.35,"int":0.0583,"cer":886.6270227622216},{"d":"2032-12-31","res":19.04000000000002,"am":6.35,"int":0.0583,"cer":886.6270227622216},{"d":"2033-06-30","res":12.690000000000026,"am":6.35,"int":0.0583,"cer":886.6270227622216},{"d":"2033-12-31","res":6.340000000000032,"am":6.35,"int":0.0583,"cer":886.6270227622216}]},{"t":"PARP","bid":32305,"ask":32400,"base":1.4551,"flows":[{"d":"2026-09-30","res":100,"am":0,"int":0.0177,"cer":840.6478604840001},{"d":"2027-03-30","res":100,"am":0,"int":0.0177,"cer":886.6270227622216},{"d":"2027-09-30","res":100,"am":0,"int":0.0177,"cer":886.6270227622216},{"d":"2028-03-30","res":100,"am":0,"int":0.0177,"cer":886.6270227622216},{"d":"2028-09-30","res":100,"am":0,"int":0.0177,"cer":886.6270227622216},{"d":"2029-03-30","res":100,"am":0,"int":0.0177,"cer":886.6270227622216},{"d":"2029-09-30","res":100,"am":5,"int":0.0248,"cer":886.6270227622216},{"d":"2030-03-30","res":95,"am":5,"int":0.0248,"cer":886.6270227622216},{"d":"2030-09-30","res":90,"am":5,"int":0.0248,"cer":886.6270227622216},{"d":"2031-03-30","res":85,"am":5,"int":0.0248,"cer":886.6270227622216},{"d":"2031-09-30","res":80,"am":5,"int":0.0248,"cer":886.6270227622216},{"d":"2032-03-30","res":75,"am":5,"int":0.0248,"cer":886.6270227622216},{"d":"2032-09-30","res":70,"am":5,"int":0.0248,"cer":886.6270227622216},{"d":"2033-03-30","res":65,"am":5,"int":0.0248,"cer":886.6270227622216},{"d":"2033-09-30","res":60,"am":5,"int":0.0248,"cer":886.6270227622216},{"d":"2034-03-30","res":55,"am":5,"int":0.0248,"cer":886.6270227622216},{"d":"2034-09-30","res":50,"am":5,"int":0.0248,"cer":886.6270227622216},{"d":"2035-03-30","res":45,"am":5,"int":0.0248,"cer":886.6270227622216},{"d":"2035-09-30","res":40,"am":5,"int":0.0248,"cer":886.6270227622216},{"d":"2036-03-30","res":35,"am":5,"int":0.0248,"cer":886.6270227622216},{"d":"2036-09-30","res":30,"am":5,"int":0.0248,"cer":886.6270227622216},{"d":"2037-03-30","res":25,"am":5,"int":0.0248,"cer":886.6270227622216},{"d":"2037-09-30","res":20,"am":5,"int":0.0248,"cer":886.6270227622216},{"d":"2038-03-30","res":15,"am":5,"int":0.0248,"cer":886.6270227622216},{"d":"2038-09-30","res":10,"am":5,"int":0.0248,"cer":886.6270227622216},{"d":"2038-12-30","res":5,"am":5,"int":0.0248,"cer":886.6270227622216}]},{"t":"CUAP","bid":40200,"ask":40205,"base":1.4551,"flows":[{"d":"2026-06-30","res":138.86,"am":0,"int":0.0331,"cer":791.4897046508124},{"d":"2026-12-30","res":138.86,"am":0,"int":0.0331,"cer":889.2033354711515},{"d":"2027-06-30","res":138.86,"am":0,"int":0.0331,"cer":886.6270227622216},{"d":"2027-12-30","res":138.86,"am":0,"int":0.0331,"cer":886.6270227622216},{"d":"2028-06-30","res":138.86,"am":0,"int":0.0331,"cer":886.6270227622216},{"d":"2028-12-30","res":138.86,"am":0,"int":0.0331,"cer":886.6270227622216},{"d":"2029-06-30","res":138.86,"am":0,"int":0.0331,"cer":886.6270227622216},{"d":"2029-12-30","res":138.86,"am":0,"int":0.0331,"cer":886.6270227622216},{"d":"2030-06-30","res":138.86,"am":0,"int":0.0331,"cer":886.6270227622216},{"d":"2030-12-30","res":138.86,"am":0,"int":0.0331,"cer":886.6270227622216},{"d":"2031-06-30","res":138.86,"am":0,"int":0.0331,"cer":886.6270227622216},{"d":"2031-12-30","res":138.86,"am":0,"int":0.0331,"cer":886.6270227622216},{"d":"2032-06-30","res":138.86,"am":0,"int":0.0331,"cer":886.6270227622216},{"d":"2032-12-30","res":138.86,"am":0,"int":0.0331,"cer":886.6270227622216},{"d":"2033-06-30","res":138.86,"am":0,"int":0.0331,"cer":886.6270227622216},{"d":"2033-12-30","res":138.86,"am":0,"int":0.0331,"cer":886.6270227622216},{"d":"2034-06-30","res":138.86,"am":0,"int":0.0331,"cer":886.6270227622216},{"d":"2034-12-30","res":138.86,"am":0,"int":0.0331,"cer":886.6270227622216},{"d":"2035-06-30","res":138.86,"am":0,"int":0.0331,"cer":886.6270227622216},{"d":"2035-12-30","res":138.86,"am":0,"int":0.0331,"cer":886.6270227622216},{"d":"2036-06-30","res":138.86,"am":6.943000000000001,"int":0.0331,"cer":886.6270227622216},{"d":"2036-12-30","res":131.917,"am":6.943000000000001,"int":0.0331,"cer":886.6270227622216},{"d":"2037-06-30","res":124.97400000000002,"am":6.943000000000001,"int":0.0331,"cer":886.6270227622216},{"d":"2037-12-30","res":118.031,"am":6.943000000000001,"int":0.0331,"cer":886.6270227622216},{"d":"2038-06-30","res":111.08800000000001,"am":6.943000000000001,"int":0.0331,"cer":886.6270227622216},{"d":"2038-12-30","res":104.14500000000001,"am":6.943000000000001,"int":0.0331,"cer":886.6270227622216},{"d":"2039-06-30","res":97.20200000000001,"am":6.943000000000001,"int":0.0331,"cer":886.6270227622216},{"d":"2039-12-30","res":90.25900000000001,"am":6.943000000000001,"int":0.0331,"cer":886.6270227622216},{"d":"2040-06-30","res":83.31600000000002,"am":6.943000000000001,"int":0.0331,"cer":886.6270227622216},{"d":"2040-12-30","res":76.37300000000002,"am":6.943000000000001,"int":0.0331,"cer":886.6270227622216},{"d":"2041-06-30","res":69.43000000000002,"am":6.943000000000001,"int":0.0331,"cer":886.6270227622216},{"d":"2041-12-30","res":62.48700000000002,"am":6.943000000000001,"int":0.0331,"cer":886.6270227622216},{"d":"2042-06-30","res":55.544000000000025,"am":6.943000000000001,"int":0.0331,"cer":886.6270227622216},{"d":"2042-12-30","res":48.60100000000003,"am":6.943000000000001,"int":0.0331,"cer":886.6270227622216},{"d":"2043-06-30","res":41.65800000000003,"am":6.943000000000001,"int":0.0331,"cer":886.6270227622216},{"d":"2043-12-30","res":34.71500000000003,"am":6.943000000000001,"int":0.0331,"cer":886.6270227622216},{"d":"2044-06-30","res":27.772000000000034,"am":6.943000000000001,"int":0.0331,"cer":886.6270227622216},{"d":"2044-12-30","res":20.829000000000036,"am":6.943000000000001,"int":0.0331,"cer":886.6270227622216},{"d":"2045-06-30","res":13.886000000000038,"am":6.943000000000001,"int":0.0331,"cer":886.6270227622216},{"d":"2045-12-30","res":6.9430000000000405,"am":6.943000000000001,"int":0.0331,"cer":886.6270227622216}]},{"t":"TXMJ8","bid":106.4,"ask":106.55,"base":758.117954,"flows":[{"d":"2028-06-30","res":100,"am":100,"int":0,"cer":886.6270227622216}]},{"t":"TXMD8","bid":98.91,"ask":99,"base":779.886393,"flows":[{"d":"2026-06-12","res":100,"am":0,"int":0,"cer":779.886393},{"d":"2028-12-15","res":100,"am":100,"int":0,"cer":886.6270227622216}]},{"t":"TXMJ9","bid":98.09,"ask":98.13,"base":746.380923,"flows":[{"d":"2029-06-29","res":100,"am":100,"int":0,"cer":886.6270227622216}]},{"t":"TXMD9","bid":92.85,"ask":92.99,"base":779.886393,"flows":[{"d":"2026-06-12","res":100,"am":0,"int":0,"cer":779.886393},{"d":"2029-12-14","res":100,"am":100,"int":0,"cer":886.6270227622216}]},{"t":"TXMJ0","bid":90.16,"ask":90.49,"base":779.886393,"flows":[{"d":"2026-06-12","res":100,"am":0,"int":0,"cer":779.886393},{"d":"2030-06-28","res":100,"am":100,"int":0,"cer":886.6270227622216}]},{"t":"X29E7","bid":108.351,"ask":108.38,"base":815.4345110181305,"flows":[{"d":"2026-08-14","res":100,"am":0,"int":0,"cer":815.4345110181305},{"d":"2027-01-29","res":100,"am":100,"int":0,"cer":886.6270227622216}]}],"cerSetl":886.6270227622216,"cerSetlDate":"2026-12-10","tamarCap":[{"t":"TXMJ8","emi":"2026-05-15","vto":"2028-06-30","mg":0.03,"cap":100,"bid":106.4,"ask":106.55},{"t":"TXMD8","emi":"2026-06-12","vto":"2028-12-15","mg":0.03,"cap":100,"bid":98.91,"ask":99},{"t":"TXMJ9","emi":"2026-04-30","vto":"2029-06-29","mg":0.03,"cap":100,"bid":98.09,"ask":98.13},{"t":"TXMD9","emi":"2026-06-12","vto":"2029-12-14","mg":0.03,"cap":100,"bid":92.85,"ask":92.99},{"t":"TXMJ0","emi":"2026-06-12","vto":"2030-06-28","mg":0.03,"cap":100,"bid":90.16,"ask":90.49},{"t":"TMF27","emi":"2026-02-13","vto":"2027-02-26","mg":0.065,"cap":100,"bid":132.08,"ask":132.1},{"t":"TML27","emi":"2026-06-30","vto":"2027-07-30","mg":0.054,"cap":100,"bid":116.3,"ask":116.4},{"t":"TMG27","emi":"2026-04-01","vto":"2027-08-31","mg":0.06,"cap":100,"bid":125.9,"ask":125.95},{"t":"TMF28","emi":"2026-04-20","vto":"2028-02-25","mg":0.065,"cap":100,"bid":118,"ask":118.6},{"t":"TMG28","emi":"2026-04-30","vto":"2028-08-31","mg":0.069,"cap":100,"bid":112.15,"ask":112.3},{"t":"TMVE8","emi":"2026-07-31","vto":"2028-01-31","mg":0,"cap":149983.87,"bid":152350,"ask":152380},{"t":"M30A7","emi":"2026-11-13","vto":"2027-04-30","mg":0.025,"cap":100,"bid":103.251,"ask":103.35},{"t":"M10Y7","emi":"2026-11-30","vto":"2027-05-10","mg":0.04,"cap":100,"bid":102.306,"ask":102.54}]};
+(() => {
+'use strict';
+const $ = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+
+/* ---------- formatos ---------- */
+const nf=(d)=>new Intl.NumberFormat('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const f2=nf(2),f3=nf(3),f4=nf(4),f1=nf(1);
+const pct=(x,d=2)=>isFinite(x)?nf(d).format(x*100)+'%':'—';
+const num=(x,d=2)=>isFinite(x)?nf(d).format(x):'—';
+const dfmt=n=>{const [y,m,d]=E.iso(n).split('-');return `${d}/${m}/${y}`;};
+const parse=s=>{ if(s==null) return NaN; s=String(s).trim().replace(/\s/g,''); if(!s) return NaN;
+  if(s.includes(',')) s=s.replace(/\./g,'').replace(',','.'); return Number(s); };
+const rawNum=x=>isFinite(x)?String(Math.round(x*1e6)/1e6).replace('.',','):'';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- estado ---------- */
+const holCER=E.mkHol(DATA.feriadosCER), holT=E.mkHol(DATA.feriadosTAMAR), holARG=E.mkHol(DATA.feriadosARG);
+const XLS_SETTLE=E.day(DATA.settle);
+const S={ settle:XLS_SETTLE, cerMode:'real', longRun:0.017, est:DATA.ipc.filter(r=>r.type!=='Dato').map(r=>r.ipc), proyOv:null };
+const TT=E.makeTamar(DATA,holT);
+let CER=null, cerSetl=NaN;
+function rebuildCER(){ CER=E.makeCER(DATA,S.est,S.longRun,holCER); cerSetl=CER.at(E.workday(S.settle,-10,holCER)); }
+const todayN=()=>{ const d=new Date(); return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000); };
+const daysToSettle=()=>{ const t=todayN(); return S.settle>t? E.networkdays(t+1,S.settle,holARG) : -E.networkdays(S.settle+1,t,holARG)*(S.settle<t?1:0); };
+const syncDays=()=>{ const el=$('#sdays'); if(el&&document.activeElement!==el) el.value=String(daysToSettle()); };
+const proyGlobal=()=> S.proyOv!=null? S.proyOv : TT.proyAuto;
+
+/* ---------- definición de filas ---------- */
+const ROWS=[]; // {id,tab,sec,kind,t,bid,ask,conv,custom,proy,settleOv,src,...}
+const mk=(o)=>{ o.id=o.tab+'-'+o.sec+'-'+o.t; o.bid0=o.bid; o.ask0=o.ask; o.conv0=o.conv; o.proy0=o.proy||null; o.settleOv0=o.settleOv||''; o.custom={n:30,B:360}; ROWS.push(o); return o; };
+DATA.letras.forEach(l=>mk({tab:'fija',sec:'todos',kind:'letra',t:l.t,bid:l.bid,ask:l.ask,conv:'plazo',src:l}));
+DATA.cuponFijo.forEach(b=>mk({tab:'fija',sec:'todos',kind:'cupon',t:b.t,name:b.t.replace('-PUT',''),bid:b.bid,ask:b.ask,conv:b.t==='TY30P'?'180/360':'plazo',src:b,badge:b.t.endsWith('PUT')?'PUT':''}));
+const DUALS=new Set(['TXMJ8','TXMD8','TXMJ9','TXMD9','TXMJ0']);
+DATA.cerBonds.forEach(b=>{ if(b.t==='X29E7') return; if(!b.flows.some(f=>E.day(f.d)>XLS_SETTLE)) return;
+  mk({tab:'cer',sec:'cer',kind:'cer',t:b.t,bid:b.bid,ask:b.ask,conv:'32/365',src:b,badge:DUALS.has(b.t)?'DUAL':''});});
+{ const x=DATA.cerBonds.find(b=>b.t==='X29E7'); if(x) mk({tab:'fija',sec:'todos',kind:'lecer',t:x.t,bid:x.bid,ask:x.ask,conv:'plazo',src:x}); }
+DATA.tamarCap.forEach(b=>mk({tab:'tamar',sec:'cap',kind:'tcap',t:b.t,bid:b.bid,ask:b.ask,conv:'plazo',src:b,badge:DUALS.has(b.t)?'DUAL':''}));
+const byId=Object.fromEntries(ROWS.map(r=>[r.id,r]));
+/* TAMAR implícita: TF de referencia por bono (defaults = columna O de DUALES) */
+const IMPL_DEF={TMF27:{ref:'S26F7'},M30A7:{ref:'T30A7'},M10Y7:{ref:'T30A7',adj:30},TML27:{ref:'S16L7'},TMG27:{ref:'S31G7'}};
+const IMPL={}; DATA.tamarCap.forEach(b=>{ IMPL[b.t]=Object.assign({ref:'manual',manual:0.35,adj:0},IMPL_DEF[b.t]||{}); });
+const IMPL0=JSON.parse(JSON.stringify(IMPL));
+const REFS=()=>ROWS.filter(r=>r.kind==='letra').map(r=>r.t);
+const open=new Set();
+let currentTab='fija';
+
+/* ---------- cálculo de una fila ---------- */
+function calc(r,o){
+  o=o||{}; const cmode=o.mode||S.cerMode, cconv=o.conv||r.conv, ccust=o.conv?r.custom:r.custom;
+  const settle=S.settle;
+  const proy = r.proy!=null? r.proy : proyGlobal();
+  let flows=[], vto, extra={}, det=null;
+  if(r.kind==='letra'){
+    const L=E.letraFlows(r.src,settle); flows=L.flows; vto=flows[0].t; extra={vf:num(L.vf,3)};
+    det={info:`Emisión <b>${dfmt(E.day(r.src.emi))}</b> · TEM de emisión <b>${pct(r.src.tem,3)}</b> · Valor final = 100·(1+TEM)^(DAYS360/360·12) = <b>${num(L.vf,3)}</b>`,
+      cols:['Fecha','Flujo'],rows:flows.map(f=>[dfmt(f.t),num(f.v,3)])};
+    if(vto<=settle) flows=[];
+  } else if(r.kind==='cupon'){
+    const C=E.cuponFijoFlows(r.src,settle); flows=C.flows; vto=flows.length?flows[flows.length-1].t:NaN;
+    const mid=E.mid(r.bid>0?r.bid:NaN,r.ask>0?r.ask:NaN);
+    extra={vt:num(C.vt,3),par:isFinite(mid)&&C.vt>0?pct(mid/C.vt,2):'—'};
+    det={info:`Cupón TNA <b>${pct(C.rate,2)}</b> (30/360) · Residual <b>${num(C.resid,2)}</b> · Int. corridos <b>${num(C.accr,4)}</b> · VT <b>${num(C.vt,4)}</b>`,
+      cols:['Fecha','Amortización','Cupón','Flujo'],rows:flows.map(f=>[dfmt(f.t),num(f.am,4),num(f.cup,4),num(f.v,4)])};
+  } else if(r.kind==='lecer'){
+    flows=E.cerFlows(r.src,settle,CER,'be',cerSetl); vto=flows.length?flows[flows.length-1].t:NaN;
+    extra={vf:flows.length?num(flows[0].v,3):'—'};
+    det={info:`Letra CER con inflación ya conocida: el CER de pago (t−10 háb.) ya está publicado, así que el flujo es fijo · CER base <b>${num(r.src.base,4)}</b>`,
+      cols:['Fecha','CER aplicado','Coef. CER','Flujo'],rows:flows.map(f=>[dfmt(f.t),num(f.cer,4),num(f.ratio,4),num(f.v,3)])};
+  } else if(r.kind==='cer'){
+    flows=E.cerFlows(r.src,settle,CER,cmode,cerSetl); vto=flows.length?flows[flows.length-1].t:NaN;
+    const V=E.cerVT(r.src,settle,cerSetl);
+    const mid=E.mid(r.bid>0?r.bid:NaN,r.ask>0?r.ask:NaN);
+    extra={coef:V?num(V.ratio,4):'—',vt:V&&r.src.flows.some(f=>f.int>0)?num(V.vt,2):'—',par:V&&r.src.flows.some(f=>f.int>0)&&isFinite(mid)?pct(mid/V.vt,2):'—'};
+    det={info:`CER base <b>${num(r.src.base,4)}</b> · CER liquidación (t−10 háb.) <b>${num(cerSetl,4)}</b> · Modo <b>${S.cerMode==='real'?'tasa real (CER congelado)':'tasa nominal (inflación proyectada)'}</b>`,
+      cols:['Fecha','CER aplicado','Coef. CER','Residual aj.','Amort. aj.','Interés aj.','Flujo'],
+      rows:flows.map(f=>[dfmt(f.t),num(f.cer,4),num(f.ratio,4),num(f.res,3),num(f.am,3),num(f.int,3),num(f.v,3)])};
+  } else if(r.kind==='tcap'){
+    const C=E.tamarCapFlows(r.src,settle,TT,proy); flows=C.flows; vto=C.vto;
+    extra={proyShown:proy};
+    det={info:`Ventana TAMAR <b>${dfmt(C.ini)}</b> → <b>${dfmt(C.fin)}</b> · días háb. totales/pasados/futuros <b>${C.tot}/${C.pas}/${C.fut}</b> · TAMAR prom. observada <b>${pct(C.prom,3)}</b> · proy. <b>${pct(proy,3)}</b> · margen <b>${pct(r.src.mg,2)}</b> · tasa total <b>${pct(C.tasa,3)}</b> · TEM capitalización <b>${pct(C.tem,4)}</b> · Capital inicial <b>${num(r.src.cap,2)}</b>`,
+      cols:['Fecha','Capital final (flujo)'],rows:[[dfmt(vto),num(C.capF,4)]]};
+    if(vto<=settle) flows=[];
+  }
+  const dias=isFinite(vto)?vto-settle:NaN;
+  const res=flows.length? E.rowResult(flows,settle,+r.bid,+r.ask,dias,cconv,ccust,{}) : null;
+  return {settle,vto,dias,res,extra,det,proy,flows};
+}
+
+/* ---------- TAMAR implícita ---------- */
+function refTNA(tk){ // TNA plazo (lineal) promedio bid/ask de una letra de la solapa FIJA
+  const r=byId['fija-todos-'+tk]; if(!r) return NaN; const c=calc(r); if(!c.res||!(c.dias>0)) return NaN;
+  const f=t=>isFinite(t)?E.tnaFrom(t,c.dias,365):NaN; return E.mid(f(c.res.teaB),f(c.res.teaA));
+}
+function tfOf(t){ const i=IMPL[t]; const base=i.ref==='manual'? i.manual : refTNA(i.ref); return base+(i.adj||0)/10000; }
+function calcImpl(r){
+  const proy=r.proy!=null? r.proy : proyGlobal();
+  const tf=tfOf(r.t); const A=E.tamarImplied(r.src,S.settle,TT,tf,+r.bid), B=E.tamarImplied(r.src,S.settle,TT,tf,+r.ask);
+  const C=A.C; const vto=C.vto;
+  return {tf,proy,impB:A.imp,impA:B.imp,vto,dias:vto-S.settle,mg:r.src.mg,prom:C.prom,rem:C.tot? C.fut/C.tot : NaN,fut:C.fut,tot:C.tot};
+}
+function updateImpl(r){
+  const tr=document.querySelector(`tr[data-iid="${CSS.escape(r.t)}"]`); if(!tr) return;
+  const c=calcImpl(r), set=(k,v)=>{const el=tr.querySelector(`[data-k="${k}"]`); if(el) el.textContent=v;};
+  const i=IMPL[r.t];
+  set('vto',dfmt(c.vto)); set('dias',c.dias>0?String(c.dias):'—');
+  const ti=tr.querySelector('input.itf'); if(ti&&document.activeElement!==ti) ti.value=rawNum(Math.round((i.ref==='manual'?i.manual:refTNA(i.ref))*1e4)/100);
+  if(ti) ti.disabled=i.ref!=='manual';
+  set('impB',pct(c.impB)); set('impA',pct(c.impA));
+  const bp=x=>isFinite(x)? ((x-c.proy)*1e4>=0?'+':'')+nf(0).format((x-c.proy)*1e4)+' pb':'—';
+  set('dfB',bp(c.impB)); set('dfA',bp(c.impA));
+  set('prom',pct(c.prom,2)); set('mg',pct(c.mg,2)); set('rem',isFinite(c.rem)?pct(c.rem,0):'—');
+  tr.classList.toggle('dead',!(c.dias>0));
+  ['bid','ask'].forEach(f=>{ const el=tr.querySelector(`input.px[data-f="${f}"]`); if(el&&document.activeElement!==el) el.value=rawNum(r[f]); });
+}
+const updateAllImpl=()=>ROWS.filter(r=>r.kind==='tcap').forEach(updateImpl);
+function implCardHTML(){
+  const rows=ROWS.filter(r=>r.kind==='tcap');
+  const refs=REFS();
+  return `<div class="card" id="implCard"><h2><span>TAMAR implícita <small>TAMAR futura (TNA) que iguala el rendimiento del bono al de una tasa fija TF · replica DUALES!P</small></span>
+    <span class="tools"><label>TF para todos (TNA plazo) <input id="tfAll" class="ti" value="35" inputmode="decimal" aria-label="TF para todos en %"> %</label><button id="tfApply">Aplicar a todos</button><button class="copy">Copiar tabla</button></span></h2>
+    <div class="scroll"><table><thead>
+      <tr><th rowspan="2">Ticker</th><th rowspan="2">Vto.</th><th rowspan="2">Días</th><th rowspan="2">Bid</th><th rowspan="2">Ask</th>
+      <th class="g sep" colspan="3">Tasa fija de referencia</th><th class="g sep" colspan="2">TAMAR implícita</th><th class="g sep" colspan="2">vs TAMAR proy.</th>
+      <th rowspan="2" class="sep">TAMAR obs. prom.</th><th rowspan="2">Margen</th><th rowspan="2" title="Fracción de días hábiles de la ventana TAMAR que todavía falta">% a proyectar</th></tr>
+      <tr><th class="sub sep">Referencia</th><th class="sub">Ajuste pb</th><th class="sub">TF (TNA plazo, %)</th><th class="sub sep">Bid</th><th class="sub">Ask</th><th class="sub sep">Bid</th><th class="sub">Ask</th></tr>
+    </thead><tbody>${rows.map(r=>{ const i=IMPL[r.t]; return `<tr data-iid="${esc(r.t)}"><td class="tk">${esc(r.t)}${r.badge?`<span class="badge">${r.badge}</span>`:''}</td>
+      <td class="n" data-k="vto"></td><td class="n" data-k="dias"></td>
+      <td><input class="px" data-id="${r.id}" data-f="bid" value="${rawNum(r.bid)}" inputmode="decimal" aria-label="Bid ${r.t}"></td>
+      <td><input class="px" data-id="${r.id}" data-f="ask" value="${rawNum(r.ask)}" inputmode="decimal" aria-label="Ask ${r.t}"></td>
+      <td class="sep"><select class="iref conv" data-t="${esc(r.t)}" aria-label="Referencia fija ${r.t}"><option value="manual"${i.ref==='manual'?' selected':''}>Manual</option>${refs.map(k=>`<option value="${k}"${i.ref===k?' selected':''}>${k}</option>`).join('')}</select></td>
+      <td><input class="ti iadj" data-t="${esc(r.t)}" value="${rawNum(i.adj)}" inputmode="decimal" aria-label="Ajuste en pb ${r.t}"></td>
+      <td><input class="ti itf" data-t="${esc(r.t)}" value="" inputmode="decimal" aria-label="TF ${r.t} en %"></td>
+      <td class="n b sep" data-k="impB"></td><td class="n a" data-k="impA"></td>
+      <td class="n b sep" data-k="dfB"></td><td class="n a" data-k="dfA"></td>
+      <td class="n sep" data-k="prom"></td><td class="n" data-k="mg"></td><td class="n" data-k="rem"></td></tr>`;}).join('')}</tbody></table></div></div>
+    <p class="note"><b>Cómo se lee:</b> TF es la TNA a plazo (lineal, días/365) de una inversión a tasa fija hasta el vencimiento del bono. Se calcula qué TAMAR promedio tendría que haber de acá al vencimiento para que el bono rinda lo mismo. Si la implícita es menor que la TAMAR proyectada, el bono está más caro que la fija de referencia (conviene la fija); si es mayor, está más barato. Con una referencia (letra de FIJA) el TF se toma de su precio actual más el ajuste en pb. Se aplica el margen del bono y la TAMAR ya observada en la ventana.</p>`;
+}
+
+/* ---------- tablas ---------- */
+const TIPO={lecap:'Lecap',boncap:'Boncap',lecer:'Lecer (letra CER)',cupon:'Bono cupón fijo',put:'Bono cupón fijo c/ put'};
+const CONV_OPTS=Object.entries(E.CONV).map(([k,v])=>[k,v.label]);
+const convSelect=(r)=>`<select class="conv" data-id="${r.id}" aria-label="Convención TNA ${r.t}">${CONV_OPTS.map(([k,l])=>`<option value="${k}"${k===r.conv?' selected':''}>${l}</option>`).join('')}</select><span class="cust${r.conv==='custom'?' on':''}"><input data-id="${r.id}" data-c="n" value="${r.custom.n}" aria-label="días n"> / <input data-id="${r.id}" data-c="B" value="${r.custom.B}" aria-label="base"></span>`;
+
+const COMMON_HEAD=`
+<th class="g sep" colspan="2">TNA</th><th class="g sep" colspan="2">TEA</th><th class="g sep" colspan="2">TEM</th><th class="g sep" colspan="2">Duración</th>`;
+function headRow(extraHeads,firstCols){
+  return `<tr><th rowspan="2">Ticker</th><th rowspan="2">Vto.</th><th rowspan="2">Días</th><th rowspan="2">Bid</th><th rowspan="2">Ask</th>${firstCols||''}<th rowspan="2" class="sep">Convención TNA</th>${COMMON_HEAD}${extraHeads.map(h=>`<th class="g sep" rowspan="2">${h}</th>`).join('')}</tr>
+  <tr><th class="sub sep">Bid</th><th class="sub">Ask</th><th class="sub sep">Bid</th><th class="sub">Ask</th><th class="sub sep">Bid</th><th class="sub">Ask</th><th class="sub sep">Macaulay</th><th class="sub">Modif.</th></tr>`;
+}
+function rowHTML(r,extraKeys,firstCells){
+  return `<tr data-id="${r.id}"><td class="tk"><button class="tog" data-id="${r.id}" aria-label="Ver flujos de ${r.t}" title="Ver flujos">▸</button>${esc(r.name||r.t)}${r.badge?`<span class="badge${r.badge==='PUT'?' w':''}">${r.badge}</span>`:''}</td>
+  <td class="n" data-k="vto"></td><td class="n" data-k="dias"></td>
+  <td><input class="px" data-id="${r.id}" data-f="bid" value="${rawNum(r.bid)}" inputmode="decimal" aria-label="Bid ${r.t}"></td>
+  <td><input class="px" data-id="${r.id}" data-f="ask" value="${rawNum(r.ask)}" inputmode="decimal" aria-label="Ask ${r.t}"></td>
+  ${firstCells||''}
+  <td class="sep">${convSelect(r)}</td>
+  <td class="n b sep" data-k="tnaB"></td><td class="n a" data-k="tnaA"></td>
+  <td class="n b sep" data-k="teaB"></td><td class="n a" data-k="teaA"></td>
+  <td class="n b sep" data-k="temB"></td><td class="n a" data-k="temA"></td>
+  <td class="n sep" data-k="dur"></td><td class="n" data-k="md"></td>
+  ${extraKeys.map((k,i)=>`<td class="n sep${i? ' mut':''}" data-k="${k}"></td>`).join('')}</tr>`;
+}
+const SECTIONS={
+  fija:[
+    {sec:'todos',title:'Tasa fija',sub:'Letras, bonos capitalizables, letra CER con inflación conocida y bonos con cupón · ordenados por vencimiento',extra:[['vf','Valor final'],['vt','V. técnico'],['par','Paridad'],['tipo','Tipo']],heads:['Valor final','V. técnico','Paridad','Tipo']}
+  ],
+  cer:[
+    {sec:'cer',title:'Bonos CER',sub:'Flujos ajustados por CER (t−10 días hábiles)',extra:[['coef','Coef. CER liq.'],['vt','VT aj.'],['par','Paridad']],heads:['Coef. CER liq.','VT aj.','Paridad']}
+  ],
+  tamar:[
+    {sec:'cap',title:'Capitalizables TAMAR + margen',sub:'Capital final = capital·(1+TEM)^(YEARFRAC 30/360·12), TEM desde TAMAR observada + proyectada + margen',extra:[['spB','Spread bid'],['spA','Spread ask']],heads:['Spread bid','Spread ask'],proy:true}
+  ]
+};
+const MES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const mlabel=m=>MES[+m.slice(5)-1]+' '+m.slice(0,4);
+function buildTab(tab){
+  const host=$('#p-'+tab); let html='';
+  if(tab==='cer'){
+    const nom=S.cerMode==='be';
+    const est=DATA.ipc.filter(r=>r.type!=='Dato');
+    const lastM=est[est.length-1].month;
+    const nxt=(()=>{const [y,m]=lastM.split('-').map(Number);return m===12?`${y+1}-01`:`${y}-${String(m+1).padStart(2,'0')}`;})();
+    html+=`<div class="bar">
+      <div class="f">Tipo de tasa
+        <label class="sw"><span class="l${nom?'':' act'}" id="swL1">Tasa real</span><input type="checkbox" id="nomSw" role="switch"${nom?' checked':''} aria-label="Cambiar entre tasa real y tasa nominal"><i></i><span class="l${nom?' act':''}" id="swL2">Tasa nominal</span></label></div>
+      <div class="f">CER liquidación (t−10 háb.)<b id="cerSetl">—</b></div>
+      <div class="f">Último dato CER<b id="cerCorte">—</b></div>
+    </div>
+    <details class="card${nom?' on':''}" id="ipcCard"><summary>Sendero de inflación mensual <small>editable · se usa en tasa nominal</small></summary>
+      <div class="ipcwrap"><table class="ipct"><thead><tr><th>Mes</th><th>Inflación m/m</th></tr></thead><tbody>
+      ${est.map((r,i)=>`<tr${i===0?' class="sepr"':''}><td>${mlabel(r.month)}</td><td><input data-ipc="${i}" value="${rawNum(S.est[i]*100)}" inputmode="decimal" aria-label="Inflación ${mlabel(r.month)} en %"> %</td></tr>`).join('')}
+      <tr class="sepr"><td>${mlabel(nxt)} en adelante</td><td><input id="longRun" value="${rawNum(S.longRun*100)}" inputmode="decimal" aria-label="Inflación de largo plazo en %"> %</td></tr>
+      </tbody><tfoot><tr><td>Acumulada 12 meses (desde dic-26)</td><td id="ipcAcc">—</td></tr></tfoot></table></div>
+      <div class="note" style="margin:8px 14px 12px">La inflación de un mes impacta en el CER del 15 del mes subsiguiente, con interpolación diaria geométrica. Los meses ya publicados (hasta el ${E.iso(E.day(DATA.corte)).split('-').reverse().join('/')} de CER) no se muestran porque no se editan.</div></details>`;
+  }
+  if(tab==='tamar'){
+    html+=`<div class="bar">
+      <div class="f">TAMAR proyectada (promedio últimas 5 obs.)<span><input id="proyOv" value="${rawNum(TT.proyAuto*100)}" style="width:90px;text-align:right;padding:4px 6px;border:1px solid var(--line);border-radius:5px" inputmode="decimal"> % TNA <button class="btn" id="proyReset" style="color:var(--ink);background:var(--card);border-color:var(--line);padding:3px 8px">auto</button></span></div>
+      <div class="f">Último dato TAMAR<b>${dfmt(TT.last)}</b></div>
+      <div class="f">Por bono<span style="text-transform:none;letter-spacing:0;color:var(--ink)">podés pisar la TAMAR proyectada en la columna “TAMAR proy.”</span></div>
+    </div>`;
+  }
+  for(const s of SECTIONS[tab]){
+    let rows=ROWS.filter(r=>r.tab===tab&&r.sec===s.sec);
+    if(tab==='fija') rows=rows.map(r=>[r,calc(r).vto]).sort((a,b)=>(a[1]||1e9)-(b[1]||1e9)).map(x=>x[0]);
+    const first=(s.proy?`<th rowspan="2" title="Vacío = usa la global">TAMAR proy.</th>`:'')+(s.liq?`<th rowspan="2">Liquidación</th>`:'');
+    html+=`<div class="card" data-sec="${tab}-${s.sec}"><h2><span>${s.title} <small>${s.sub}</small></span>
+      <span class="tools"><label>Convención para todos <select class="all">${CONV_OPTS.filter(o=>o[0]!=='custom').map(([k,l])=>`<option value="${k}"${rows[0]&&rows[0].conv0===k?' selected':''}>${l}</option>`).join('')}</select></label><button class="applyall">Aplicar</button><button class="copy">Copiar tabla</button></span></h2>
+      <div class="scroll"><table><thead>${headRow(s.heads,first)}</thead><tbody>${rows.map(r=>{
+        let fc=''; if(s.proy) fc+=`<td><input class="pp" data-id="${r.id}" data-f="proy" value="${r.proy!=null?rawNum(r.proy*100):''}" placeholder="auto" inputmode="decimal" aria-label="TAMAR proy ${r.t}"></td>`;
+        if(s.liq) fc+=`<td><input class="dt" type="date" data-id="${r.id}" data-f="settleOv" value="${r.settleOv||''}" aria-label="Liquidación ${r.t}"></td>`;
+        return rowHTML(r,s.extra.map(e=>e[0]),fc);}).join('')}</tbody></table></div></div>`;
+  }
+  if(tab==='fija') html+=`<p class="note"><b>Lecer X29E7:</b> como el CER de su fecha de pago ya está publicado, su flujo es fijo y se trata como tasa fija. <b>TY30P-PUT</b> valúa el bono hasta la fecha de la opción de venta (30/05/2027). La TNA “Plazo” coincide con (VF/P − 1)·365/días del Excel.</p>`;
+  if(tab==='cer') html+=`<p class="note"><b>Tasa real</b> replica <i>FLUJOS_CER</i>: los flujos con CER ya publicado usan el CER real y el resto queda con el CER de liquidación. <b>Tasa nominal</b> replica <i>FLUJOS_CER_BE</i>, proyectando el CER con el sendero de inflación de arriba. Las filas <span class="badge">DUAL</span> son la pata CER de los duales; la pata TAMAR está en la solapa TAMAR.</p>`;
+  if(tab==='tamar') html+=implCardHTML()+`<p class="note">TNA y spreads en la convención elegida; spread = TNA − TAMAR proyectada. Los duales muestran la pata TAMAR (la pata CER está en la solapa CER).</p>`;
+  host.innerHTML=html;
+  $$('.card[data-sec], #implCard',host).forEach(setupSort);
+}
+
+/* ---------- ESCENARIOS ---------- */
+const SC={v:2,off:{},offInit:false,conv:'plazo',side:'mid',x:'dias',lab:true,vis:{fija:true,cer:true,tamar:true}};
+const CURVES=[{k:'fija',name:'Tasa fija',color:'#2b6cb0'},{k:'cer',name:'CER (tasa nominal)',color:'#dd6b20'},{k:'tamar',name:'TAMAR + margen',color:'#2f855a'}];
+const TENORS=[30,60,90,120,180,270,365,545,730,1095];
+let SCPTS=[], scQueued=false;
+const inCurve=p=>!p.dual&&!SC.off[p.r.id];
+function scenPoints(){
+  const out=[];
+  ROWS.forEach(r=>{
+    const c=calc(r,{mode:'be',conv:SC.conv}); const x=c.res; if(!x||!(c.dias>0)) return;
+    const pick=(b,a)=>SC.side==='bid'?b:SC.side==='ask'?a:E.mid(b,a);
+    const y=pick(x.tnaB,x.tnaA); if(!isFinite(y)) return;
+    const xv=SC.x==='dias'?c.dias:SC.x==='md'?x.md:x.dur; if(!isFinite(xv)) return;
+    out.push({r,curve:r.tab,dual:r.badge==='DUAL',name:r.name||r.t,badge:r.badge,vto:c.vto,dias:c.dias,x,y,xv,tea:pick(x.teaB,x.teaA),tem:pick(x.temB,x.temA)});
+  });
+  return out.sort((a,b)=>a.dias-b.dias);
+}
+function niceTicks(lo,hi,n){
+  const raw=(hi-lo)/n, p=Math.pow(10,Math.floor(Math.log10(raw))), m=raw/p;
+  const step=(m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*p; const out=[]; for(let v=Math.ceil(lo/step-1e-9)*step; v<=hi+1e-9; v+=step) out.push(Math.abs(v)<1e-12?0:v); return {ticks:out,step};
+}
+function interp(pts,d){ // pts ordenados por días; sin extrapolar
+  if(!pts.length||d<pts[0].dias||d>pts[pts.length-1].dias) return NaN;
+  for(let i=0;i<pts.length;i++){ if(pts[i].dias===d) return pts[i].y; if(pts[i].dias>d){ const a=pts[i-1],b=pts[i]; return a.y+(b.y-a.y)*(d-a.dias)/(b.dias-a.dias); } }
+  return NaN;
+}
+const XLAB={dias:'Días al vencimiento',md:'Duración modificada (años)',mac:'Duración Macaulay (años)'};
+function chartSVG(){
+  const W=960,H=440,ml=74,mr=24,mt=14,mb=44;
+  const pts=SCPTS.filter(p=>SC.vis[p.curve]&&inCurve(p));
+  if(!pts.length) return `<svg id="scChart" viewBox="0 0 ${W} ${H}"><text x="${W/2}" y="${H/2}" text-anchor="middle">Sin curvas seleccionadas</text></svg>`;
+  const xs=pts.map(p=>p.xv), ys=pts.map(p=>p.y);
+  let xmax=Math.max(...xs)*1.04, ymin=Math.min(...ys), ymax=Math.max(...ys); const pad=Math.max((ymax-ymin)*0.1,0.005); ymin-=pad; ymax+=pad;
+  const X=v=>ml+(v/xmax)*(W-ml-mr), Y=v=>H-mb-((v-ymin)/(ymax-ymin))*(H-mt-mb);
+  const yt=niceTicks(ymin,ymax,7), xt=niceTicks(0,xmax,9);
+  let s=`<svg id="scChart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Curvas de tasa nominal">`;
+  yt.ticks.forEach(v=>{ s+=`<line class="gl" x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${ml-8}" y="${Y(v)+4}" text-anchor="end">${pct(v,yt.step<0.01?1:0)}</text>`; });
+  xt.ticks.forEach(v=>{ s+=`<line class="gl" x1="${X(v)}" x2="${X(v)}" y1="${mt}" y2="${H-mb}"/><text x="${X(v)}" y="${H-mb+16}" text-anchor="middle">${xt.step<1?nf(1).format(v):nf(0).format(v)}</text>`; });
+  s+=`<line class="ax" x1="${ml}" x2="${W-mr}" y1="${H-mb}" y2="${H-mb}"/><line class="ax" x1="${ml}" x2="${ml}" y1="${mt}" y2="${H-mb}"/>`;
+  s+=`<text x="${(ml+W-mr)/2}" y="${H-6}" text-anchor="middle">${XLAB[SC.x]}</text><text transform="translate(14 ${(mt+H-mb)/2}) rotate(-90)" text-anchor="middle">TNA ${esc(E.CONV[SC.conv].label.split(' (')[0])} · ${SC.side==='mid'?'mid':SC.side}</text>`;
+  CURVES.forEach(cv=>{
+    const cp=pts.filter(p=>p.curve===cv.k).sort((a,b)=>a.xv-b.xv); if(!cp.length) return;
+    if(cp.length>1) s+=`<path d="${cp.map((p,i)=>(i?'L':'M')+X(p.xv).toFixed(1)+' '+Y(p.y).toFixed(1)).join('')}" fill="none" stroke="${cv.color}" stroke-width="1.6" opacity=".55"/>`;
+  });
+  CURVES.forEach(cv=>{ pts.filter(p=>p.curve===cv.k).forEach(p=>{ const i=SCPTS.indexOf(p);
+    s+=`<circle data-i="${i}" cx="${X(p.xv).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="5" fill="${cv.color}"/>`;
+    if(SC.lab) s+=`<text x="${(X(p.xv)+7).toFixed(1)}" y="${(Y(p.y)-6).toFixed(1)}" style="font-size:10px;fill:${cv.color}">${esc(p.name)}</text>`; }); });
+  return s+'</svg>';
+}
+function curveTblHTML(){
+  const by=Object.fromEntries(CURVES.map(c=>[c.k,SCPTS.filter(p=>p.curve===c.k&&inCurve(p))]));
+  const bp=(a,b)=>isFinite(a)&&isFinite(b)? ((a-b)*1e4>=0?'+':'')+nf(0).format((a-b)*1e4):'—';
+  return `<table class="bk"><thead><tr><th>Plazo</th>${CURVES.map(c=>`<th><span class="cvhead" style="background:${c.color}"></span>${c.name}</th>`).join('')}<th class="sep">CER − Fija (pb)</th><th>TAMAR − Fija (pb)</th></tr></thead><tbody>
+  ${TENORS.map(d=>{ const v=CURVES.map(c=>interp(by[c.k],d)); return `<tr><td>${d} días${d%30===0?` <span style="color:var(--muted)">· ${d/30>=12?nf(d%360?1:0).format(d/360)+' año'+(d/360>1?'s':''):d/30+' m'}</span>`:''}</td>${v.map(x=>`<td class="n">${pct(x)}</td>`).join('')}<td class="n sep">${bp(v[1],v[0])}</td><td class="n">${bp(v[2],v[0])}</td></tr>`; }).join('')}
+  </tbody></table>`;
+}
+function bondTblHTML(k){
+  const ps=SCPTS.filter(p=>p.curve===k);
+  return ps.map(p=>{ const x=p.x, r=p.r; return `<tr${inCurve(p)?'':' class="dead"'}><td style="text-align:center;width:34px"><input type="checkbox" class="bk" data-id="${esc(r.id)}"${inCurve(p)?' checked':''}${p.dual?' disabled title="Dual: no entra en la curva (el precio incluye las dos patas)"':' title="Incluir en la curva"'} aria-label="Incluir ${esc(p.name)} en la curva"></td><td class="tk">${esc(p.name)}${p.badge?`<span class="badge${p.badge==='PUT'?' w':''}">${p.badge}</span>`:''}</td>
+    <td class="n">${dfmt(p.vto)}</td><td class="n">${p.dias}</td><td class="n">${num(+r.bid,2)}</td><td class="n">${num(+r.ask,2)}</td>
+    <td class="n b sep">${pct(x.tnaB)}</td><td class="n a">${pct(x.tnaA)}</td><td class="n">${pct(E.mid(x.tnaB,x.tnaA))}</td>
+    <td class="n b sep">${pct(x.teaB)}</td><td class="n a">${pct(x.teaA)}</td><td class="n b sep">${pct(x.temB)}</td><td class="n a">${pct(x.temA)}</td>
+    <td class="n sep">${num(x.dur,2)}</td><td class="n">${num(x.md,2)}</td></tr>`; }).join('')||`<tr><td colspan="15" style="text-align:center;color:var(--muted)">Sin bonos vigentes</td></tr>`;
+}
+const BK_HEAD=(k)=>`<tr><th rowspan="2" style="text-align:center"><input type="checkbox" class="bkall" data-k="${k}" checked title="Marcar / desmarcar toda la curva" aria-label="Incluir toda la curva"></th><th rowspan="2">Ticker</th><th rowspan="2">Vto.</th><th rowspan="2">Días</th><th rowspan="2">Bid</th><th rowspan="2">Ask</th><th class="g sep" colspan="3">TNA</th><th class="g sep" colspan="2">TEA</th><th class="g sep" colspan="2">TEM</th><th class="g sep" colspan="2">Duración</th></tr>
+  <tr><th class="sub sep">Bid</th><th class="sub">Ask</th><th class="sub">Mid</th><th class="sub sep">Bid</th><th class="sub">Ask</th><th class="sub sep">Bid</th><th class="sub">Ask</th><th class="sub sep">Macaulay</th><th class="sub">Modif.</th></tr>`;
+function ipcTable(sfx){
+  const est=DATA.ipc.filter(r=>r.type!=='Dato'); const lastM=est[est.length-1].month;
+  const [y,m]=lastM.split('-').map(Number); const nxt=m===12?`${y+1}-01`:`${y}-${String(m+1).padStart(2,'0')}`;
+  return `<div class="ipcwrap"><table class="ipct"><thead><tr><th>Mes</th><th>Inflación m/m</th></tr></thead><tbody>
+    ${est.map((r,i)=>`<tr${i===0?' class="sepr"':''}><td>${mlabel(r.month)}</td><td><input data-ipc="${i}" value="${rawNum(S.est[i]*100)}" inputmode="decimal" aria-label="Inflación ${mlabel(r.month)} en %"> %</td></tr>`).join('')}
+    <tr class="sepr"><td>${mlabel(nxt)} en adelante</td><td><input id="longRun${sfx}" value="${rawNum(S.longRun*100)}" inputmode="decimal" aria-label="Inflación de largo plazo en %"> %</td></tr>
+    </tbody><tfoot><tr><td>Acumulada 12 meses</td><td id="ipcAcc${sfx}">—</td></tr></tfoot></table></div>`;
+}
+function buildEsc(){
+  const o=(k,l,cur)=>`<option value="${k}"${k===cur?' selected':''}>${l}</option>`;
+  $('#p-esc').innerHTML=`
+  <div class="bar">
+    <div class="f">Convención TNA<select id="scConv">${CONV_OPTS.filter(x=>x[0]!=='custom').map(([k,l])=>o(k,l,SC.conv)).join('')}</select></div>
+    <div class="f">Punta<select id="scSide">${o('mid','Mid (promedio)',SC.side)}${o('bid','Bid',SC.side)}${o('ask','Ask',SC.side)}</select></div>
+    <div class="f">Eje horizontal<select id="scX">${o('dias','Días al vencimiento',SC.x)}${o('md','Duración modificada',SC.x)}${o('mac','Duración Macaulay',SC.x)}</select></div>
+    <div class="f">Etiquetas<label style="text-transform:none;letter-spacing:0;color:var(--ink);font-size:13px"><input type="checkbox" id="scLab"${SC.lab?' checked':''}> mostrar ticker</label></div>
+  </div>
+  <div class="scn">
+    <details class="card" id="scIpc"><summary>Inflación proyectada <small>editable · compartida con CER nominal</small></summary>${ipcTable('2')}
+      <div class="note" style="margin:8px 14px 12px">La inflación de un mes impacta en el CER del 15 del mes subsiguiente. Las curvas CER de esta solapa siempre están en <b>tasa nominal</b>.</div></details>
+    <details class="card" id="scTam"><summary>Proyección de TAMAR <small>TNA · promedio futuro</small></summary><div class="body">
+      <div class="row"><label>TAMAR proyectada <input id="proyOv2" value="${rawNum((S.proyOv!=null?S.proyOv:TT.proyAuto)*100)}" inputmode="decimal" aria-label="TAMAR proyectada en %"> % TNA</label><button class="btn2" id="proyReset2">auto</button></div>
+      <div class="note" style="margin:0">Por defecto es el promedio de las últimas 5 observaciones (último dato ${dfmt(TT.last)}). Se aplica a la parte futura de la ventana de cada capitalizable; es la misma que en la solapa TAMAR (ahí podés pisarla bono por bono).</div></div></details>
+  </div>
+  <div class="card"><h2><span>Curvas de tasa nominal <small>un punto por bono vigente · pasá el mouse para ver el detalle</small></span></h2>
+    <div class="legend">${CURVES.map(c=>`<label><input type="checkbox" class="vis" data-k="${c.k}"${SC.vis[c.k]?' checked':''}><i style="background:${c.color}"></i>${c.name} <span style="color:var(--muted)" id="scN-${c.k}"></span></label>`).join('')}</div>
+    <div class="chartwrap"><div id="scChartBox"></div><div class="tip" id="scTip"></div></div></div>
+  <div class="card"><h2><span>Tabla de curvas <small>TNA a plazos fijos, interpolación lineal entre bonos (sin extrapolar)</small></span><span class="tools"><button class="copy">Copiar tabla</button></span></h2>
+    <div class="scroll" id="scCurveTbl"></div></div>
+  ${CURVES.map(c=>`<div class="card" data-sec="esc-${c.k}" id="scCard-${c.k}"><h2><span><span class="cvhead" style="background:${c.color}"></span>${c.name} <small>todos los bonos de la curva · TNA en la convención elegida arriba</small></span><span class="tools"><button class="copy">Copiar tabla</button></span></h2>
+    <div class="scroll"><table><thead>${BK_HEAD(c.k)}</thead><tbody id="scb-${c.k}"></tbody></table></div></div>`).join('')}
+  <p class="note">Spreads de la tabla de curvas = TNA de la curva menos TNA de la curva fija al mismo plazo, en puntos básicos. Los <span class="badge">DUAL</span> (TXMJ8, TXMD8, TXMJ9, TXMD9, TXMJ0) figuran en las tablas de abajo, pero no en el gráfico ni en la tabla de curvas: su precio corresponde a las dos patas juntas (CER y TAMAR), así que la TIR de una sola pata no es comparable.</p>`;
+  $$('#p-esc .card[data-sec]').forEach(setupSort); $$('#p-esc th:has(.bkall)').forEach(th=>th.classList.remove('srt'));
+}
+function updateScen(){
+  scQueued=false; if(!$('#scChartBox')) return;
+  SCPTS=scenPoints();
+  $('#scChartBox').innerHTML=chartSVG();
+  CURVES.forEach(c=>{ const n=SCPTS.filter(p=>p.curve===c.k&&inCurve(p)).length; $('#scN-'+c.k).textContent='('+n+')'; });
+  $('#scCurveTbl').innerHTML=curveTblHTML();
+  CURVES.forEach(c=>{ const tb=$('#scb-'+c.k); tb.innerHTML=bondTblHTML(c.k); const t=tb.closest('table'); if(t.dataset.sc!==undefined) applySort(t,+t.dataset.sc,t.dataset.sd); });
+  CURVES.forEach(c=>{ const m=$(`.bkall[data-k="${c.k}"]`); if(!m) return; const l=SCPTS.filter(p=>p.curve===c.k&&!p.dual); const n=l.filter(inCurve).length; m.checked=n===l.length&&n>0; m.indeterminate=n>0&&n<l.length; });
+  syncInputs();
+}
+function scheduleScen(){ if(scQueued) return; scQueued=true; requestAnimationFrame(()=>{ if(currentTab==='esc'||!$('#scChartBox').innerHTML) updateScen(); else scQueued=false; }); }
+document.addEventListener('mouseover',e=>{
+  const c=e.target.closest&&e.target.closest('#scChart circle'); const tip=$('#scTip'); if(!tip) return;
+  if(!c){ tip.style.opacity=0; return; }
+  const p=SCPTS[+c.dataset.i]; if(!p) return;
+  const cv=CURVES.find(k=>k.k===p.curve);
+  tip.innerHTML=`<b style="color:#fff">${esc(p.name)}</b>${p.badge?' · '+p.badge:''} <span style="opacity:.7">· ${cv.name}</span><br>Vto ${dfmt(p.vto)} · ${p.dias} días<br>TNA <b>${pct(p.y)}</b> · TEA ${pct(p.tea)} · TEM ${pct(p.tem,2)}<br>Dur. mod. ${num(p.x.md,2)}`;
+  const box=c.closest('.chartwrap').getBoundingClientRect(), r=c.getBoundingClientRect();
+  tip.style.opacity=1; const tw=tip.offsetWidth;
+  tip.style.left=Math.min(Math.max(r.left-box.left+r.width/2-tw/2,4),box.width-tw-4)+'px'; tip.style.top=(r.top-box.top-tip.offsetHeight-8)+'px';
+});
+
+/* ---------- ordenar columnas ---------- */
+function sortVal(td){
+  const sel=td.querySelector('select'); if(sel) return sel.options[sel.selectedIndex].text.toLowerCase();
+  const inp=td.querySelector('input:not(.cust input)'); let t=(inp&&!td.querySelector('.cust'))? inp.value : td.textContent;
+  t=t.replace(/[▸▾]/g,'').trim();
+  if(!t||t==='—') return null;
+  let m=t.match(/^(\d{2})\/(\d{2})\/(\d{4})$/); if(m) return +(m[3]+m[2]+m[1]);
+  const n=parseFloat(t.replace(/%/g,'').replace(/\./g,'').replace(',','.'));
+  return isFinite(n)&&/^[\d.,\-\s%]+$/.test(t)? n : t.toLowerCase();
+}
+function setupSort(card){
+  const table=card.querySelector('table'); const r1=[...table.tHead.rows[0].cells], r2=table.tHead.rows[1]?[...table.tHead.rows[1].cells]:[];
+  let col=0, sub=0; const leaves=[];
+  r1.forEach(th=>{ const cs=th.colSpan||1, rs=th.rowSpan||1; if(rs>1||cs===1){ leaves.push({th,col}); } else { for(let i=0;i<cs;i++) leaves.push({th:r2[sub++],col:col+i}); } col+=cs; });
+  leaves.forEach(L=>{ if(!L.th) return; L.th.classList.add('srt'); L.th.dataset.col=L.col; L.th.title=(L.th.title?L.th.title+' · ':'')+'Click para ordenar'; });
+}
+function applySort(table,c,dir){
+  const tb=table.tBodies[0];
+  const rows=[...tb.querySelectorAll(':scope > tr:not(.det)')].map(tr=>({tr,v:sortVal(tr.children[c]),det:tr.nextElementSibling&&tr.nextElementSibling.classList.contains('det')?tr.nextElementSibling:null}));
+  rows.sort((a,b)=>{ if(a.v===null&&b.v===null) return 0; if(a.v===null) return 1; if(b.v===null) return -1;
+    const r=(typeof a.v==='number'&&typeof b.v==='number')? a.v-b.v : String(a.v).localeCompare(String(b.v),'es'); return dir==='asc'?r:-r; });
+  rows.forEach(x=>{ tb.appendChild(x.tr); if(x.det) tb.appendChild(x.det); });
+}
+document.addEventListener('click',e=>{
+  const th=e.target.closest('th.srt'); if(!th) return;
+  const table=th.closest('table'), c=+th.dataset.col;
+  const dir=th.dataset.dir==='asc'?'desc':'asc';
+  table.querySelectorAll('th.srt').forEach(x=>{x.dataset.dir='';x.classList.remove('asc','desc');}); th.dataset.dir=dir; th.classList.add(dir);
+  table.dataset.sc=c; table.dataset.sd=dir;
+  applySort(table,c,dir);
+});
+
+/* ---------- render de resultados ---------- */
+function updateRow(r){
+  const tr=$(`tr[data-id="${CSS.escape(r.id)}"]`); if(!tr) return;
+  const c=calc(r); const x=c.res;
+  const set=(k,v)=>{ const el=tr.querySelector(`[data-k="${k}"]`); if(el) el.textContent=v; };
+  tr.classList.toggle('dead',!x);
+  set('vto',isFinite(c.vto)?dfmt(c.vto):'—'); set('dias',isFinite(c.dias)&&x?String(c.dias):'—');
+  if(!x){ ['tnaB','tnaA','teaB','teaA','temB','temA','dur','md'].forEach(k=>set(k,'—')); }
+  else{
+    set('tnaB',pct(x.tnaB));set('tnaA',pct(x.tnaA));set('teaB',pct(x.teaB));set('teaA',pct(x.teaA));
+    set('temB',pct(x.temB));set('temA',pct(x.temA));set('dur',num(x.dur,2));set('md',num(x.md,2));
+  }
+  const ex=Object.assign({vf:'—',vt:'—',par:'—',coef:'—'},c.extra);
+  ex.tipo=TIPO[r.kind==='cupon'&&r.badge==='PUT'?'put':r.kind==='letra'?(r.t[0]==='S'?'lecap':'boncap'):r.kind];
+  set('tipo',ex.tipo);
+  for(const k of ['vf','vt','par','coef']) set(k,ex[k]);
+  if(r.kind==='tcap'){ set('spB',x?pct(x.tnaB-c.proy):'—'); set('spA',x?pct(x.tnaA-c.proy):'—');
+    const pi=tr.querySelector('input.pp'); if(pi) pi.placeholder=(c.proy*100).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  if(r.kind==='tcap') updateImpl(r); else if(r.kind==='letra') updateAllImpl();
+  // detalle
+  const next=tr.nextElementSibling;
+  if(open.has(r.id)){
+    const html=detailHTML(c);
+    if(next&&next.classList.contains('det')) next.firstElementChild.innerHTML=html;
+    else { const d=document.createElement('tr'); d.className='det'; d.innerHTML=`<td colspan="${tr.children.length}">${html}</td>`; tr.after(d); }
+    tr.querySelector('.tog').textContent='▾';
+  } else { if(next&&next.classList.contains('det')) next.remove(); tr.querySelector('.tog').textContent='▸'; }
+}
+function detailHTML(c){
+  const d=c.det; if(!d) return '';
+  return `<div class="info">${d.info}</div><table><thead><tr>${d.cols.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${d.rows.length?d.rows.map(rw=>`<tr>${rw.map((v,i)=>`<td${i?'':' style="text-align:left"'}>${v}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${d.cols.length}">Sin flujos posteriores a la liquidación</td></tr>`}</tbody></table>`;
+}
+function updateAll(tab){ ROWS.filter(r=>!tab||r.tab===tab).forEach(updateRow); updateAllImpl(); syncInputs(); scheduleScen(); }
+function syncSw(){
+  const nom=S.cerMode==='be'; const sw=$('#nomSw'); if(sw) sw.checked=nom;
+  $('#swL1')&&$('#swL1').classList.toggle('act',!nom); $('#swL2')&&$('#swL2').classList.toggle('act',nom);
+  $('#ipcCard')&&$('#ipcCard').classList.toggle('on',nom);
+  const acc=$('#ipcAcc'); if(acc){ const p=S.est.slice(0,12).reduce((a,x)=>a*(1+x),1)-1; acc.textContent=pct(p,2); }
+}
+function syncInputs(){
+  $$('input[data-ipc]').forEach(el=>{ if(document.activeElement!==el) el.value=rawNum(S.est[+el.dataset.ipc]*100); });
+  ['longRun','longRun2'].forEach(id=>{ const el=document.getElementById(id); if(el&&document.activeElement!==el) el.value=rawNum(S.longRun*100); });
+  ['proyOv','proyOv2'].forEach(id=>{ const el=document.getElementById(id); if(el&&document.activeElement!==el) el.value=rawNum((S.proyOv!=null?S.proyOv:TT.proyAuto)*100); });
+  const p=S.est.slice(0,12).reduce((a,x)=>a*(1+x),1)-1; ['ipcAcc','ipcAcc2'].forEach(id=>{ const el=document.getElementById(id); if(el) el.textContent=pct(p,2); });
+}
+function updateCerInfo(){
+  syncSw(); syncInputs();
+  const a=$('#cerSetl'), b=$('#cerCorte'); if(a) a.textContent=num(cerSetl,4); if(b) b.textContent=dfmt(CER.corte);
+}
+
+/* ---------- eventos ---------- */
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove('on'),1800); }
+document.addEventListener('input',e=>{
+  const el=e.target;
+  if(el.matches('input.px')){ const r=byId[el.dataset.id]; r[el.dataset.f]=parse(el.value); updateRow(r); }
+  else if(el.matches('input.pp')){ const r=byId[el.dataset.id]; const v=parse(el.value); r.proy=isFinite(v)?v/100:null; updateRow(r); }
+  else if(el.matches('input.dt')){ const r=byId[el.dataset.id]; r.settleOv=el.value; updateRow(r); }
+  else if(el.matches('input.itf')){ const v=parse(el.value); if(isFinite(v)){ IMPL[el.dataset.t].manual=v/100; updateImpl(ROWS.find(r=>r.kind==='tcap'&&r.t===el.dataset.t)); } }
+  else if(el.matches('input.iadj')){ const v=parse(el.value); IMPL[el.dataset.t].adj=isFinite(v)?v:0; updateImpl(ROWS.find(r=>r.kind==='tcap'&&r.t===el.dataset.t)); }
+  else if(el.matches('.cust input')){ const r=byId[el.dataset.id]; r.custom[el.dataset.c]=parse(el.value); updateRow(r); }
+  else if(el.id==='longRun'||el.id==='longRun2'){ const v=parse(el.value); if(isFinite(v)){ S.longRun=v/100; rebuildCER(); updateCerInfo(); updateAll('cer'); } }
+  else if(el.dataset.ipc!==undefined){ const v=parse(el.value); if(isFinite(v)){ S.est[+el.dataset.ipc]=v/100; rebuildCER(); updateCerInfo(); updateAll('cer'); } }
+  else if(el.id==='proyOv'||el.id==='proyOv2'){ const v=parse(el.value); S.proyOv=isFinite(v)?v/100:null; updateAll('tamar'); }
+  else if(el.id==='settle'){ if(el.value){ S.settle=E.day(el.value); syncDays(); rebuildCER(); updateCerInfo(); updateAll(); } }
+  else if(el.id==='sdays'){ const n=parseInt(el.value,10); if(isFinite(n)&&n>=0){ S.settle=E.workday(todayN(),n,holARG); $('#settle').value=E.iso(S.settle); rebuildCER(); updateCerInfo(); updateAll(); } }
+});
+document.addEventListener('input',e=>{ if(e.target.matches('input.px,input.pp,input.dt,.cust input')) scheduleScen(); });
+document.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.id==='scConv'){ SC.conv=el.value; updateScen(); return; }
+  if(el.id==='scSide'){ SC.side=el.value; updateScen(); return; }
+  if(el.id==='scX'){ SC.x=el.value; updateScen(); return; }
+  if(el.id==='scLab'){ SC.lab=el.checked; updateScen(); return; }
+  if(el.matches('input.bk')){ if(el.checked) delete SC.off[el.dataset.id]; else SC.off[el.dataset.id]=true; updateScen(); return; }
+  if(el.matches('input.bkall')){ SCPTS.filter(p=>p.curve===el.dataset.k&&!p.dual).forEach(p=>{ if(el.checked) delete SC.off[p.r.id]; else SC.off[p.r.id]=true; }); updateScen(); return; }
+  if(el.matches('input.vis')){ SC.vis[el.dataset.k]=el.checked; updateScen(); return; }
+  if(el.id==='nomSw'){ S.cerMode=el.checked?'be':'real'; syncSw(); updateAll('cer'); return; }
+  if(el.matches('select.iref')){ IMPL[el.dataset.t].ref=el.value; updateImpl(ROWS.find(r=>r.kind==='tcap'&&r.t===el.dataset.t)); return; }
+  if(el.matches('select.conv')){ const r=byId[el.dataset.id]; r.conv=el.value; el.parentElement.querySelector('.cust').classList.toggle('on',el.value==='custom'); updateRow(r); }
+});
+document.addEventListener('click',e=>{
+  const el=e.target.closest('button'); if(!el) return;
+  if(el.classList.contains('tog')){ const id=el.dataset.id; open.has(id)?open.delete(id):open.add(id); updateRow(byId[id]); }
+  else if(el.id==='tfApply'){ const v=parse($('#tfAll').value); if(isFinite(v)){ Object.keys(IMPL).forEach(t=>{IMPL[t]={ref:'manual',manual:v/100,adj:0};}); $$('select.iref').forEach(x=>x.value='manual'); $$('input.iadj').forEach(x=>x.value='0'); updateAllImpl(); toast('TF '+nf(2).format(v)+'% aplicada a todos'); } }
+  else if(el.classList.contains('applyall')){
+    const card=el.closest('.card'); const v=$('select.all',card).value; const [tab,sec]=card.dataset.sec.split('-');
+    ROWS.filter(r=>r.tab===tab&&r.sec===sec).forEach(r=>{ r.conv=v; const s=$(`select.conv[data-id="${CSS.escape(r.id)}"]`); s.value=v; s.parentElement.querySelector('.cust').classList.remove('on'); updateRow(r); });
+  }
+  else if(el.classList.contains('copy')){ copyTable(el.closest('.card')); }
+  else if(el.id==='proyReset'||el.id==='proyReset2'){ S.proyOv=null; updateAll('tamar'); }
+  else if(el.id==='btnXls'){ ROWS.forEach(r=>{r.bid=r.bid0;r.ask=r.ask0;}); ['fija','cer','tamar'].forEach(buildTab); buildEsc(); updateCerInfo(); updateAll(); updateScen(); defaultSort(); toast('Precios restablecidos'); }
+  else if(el.matches('nav button')){ currentTab=el.dataset.tab; $$('nav button').forEach(b=>b.setAttribute('aria-selected',String(b===el))); $$('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+el.dataset.tab)); if(currentTab==='esc') updateScen(); }
+});
+function copyTable(card){
+  const out=[];
+  const hd=['Ticker','Vto','Días','Bid','Ask'];
+  $$('tbody > tr:not(.det)',card).forEach(tr=>{
+    out.push([...tr.children].filter(td=>!td.querySelector('input[type=checkbox]')).map(td=>{ const s=td.querySelector('select'),i=td.querySelector('input'); if(s) return s.options[s.selectedIndex].text; if(i&&!td.querySelector('.cust')) return i.value; return td.textContent.replace('▸','').replace('▾','').trim(); }).join('\t'));
+  });
+  const txt=out.join('\n');
+  const done=()=>toast('Tabla copiada (pegala en Excel)');
+  const fallback=()=>{ const ta=document.createElement('textarea'); ta.value=txt; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');done();}catch(_){toast('No se pudo copiar');} ta.remove(); };
+  try{ navigator.clipboard.writeText(txt).then(done,fallback); }catch(_){ fallback(); }
+}
+
+/* ---------- tema y logo ---------- */
+const LOGO0='data:image/png;base64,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';
+const UI={dark:(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches),logo:LOGO0};
+function applyTheme(){ document.documentElement.dataset.theme=UI.dark?'dark':'light'; const s=$('#darkSw'); if(s) s.checked=UI.dark; if($('#scChartBox')&&SCPTS.length) updateScen(); }
+function renderLogo(){ const b=$('#logoBox'); if(!b) return;
+  b.innerHTML=UI.logo?`<img src="${UI.logo}" alt="Logo" >`:`<button id="logoAdd" title="Cargar un archivo de imagen con el logo">＋ Logo</button>`; }
+document.addEventListener('click',e=>{
+  if(e.target.closest('#logoAdd')) $('#logoFile').click();
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='darkSw'){ UI.dark=e.target.checked; applyTheme(); }
+  else if(e.target.id==='logoFile'){ const f=e.target.files[0]; if(!f) return; const rd=new FileReader();
+    rd.onload=()=>{ const im=new Image(); im.onload=()=>{ const h=Math.min(120,im.naturalHeight), w=Math.round(im.naturalWidth*h/im.naturalHeight);
+      const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(im,0,0,w,h);
+      try{ UI.logo=c.toDataURL('image/png'); }catch(_){ UI.logo=rd.result; } renderLogo(); }; im.onerror=()=>toast('No se pudo leer la imagen'); im.src=rd.result; };
+    rd.readAsDataURL(f); e.target.value=''; }
+});
+
+function defaultSort(){
+  $$('.card[data-sec] table, #implCard table').forEach(tb=>{
+    const th=[...tb.querySelectorAll('th.srt')].find(x=>x.textContent.replace(/[▲▼]/g,'').trim()==='Días'); if(!th) return;
+    tb.querySelectorAll('th.srt').forEach(x=>{x.dataset.dir='';x.classList.remove('asc','desc');});
+    th.dataset.dir='asc'; th.classList.add('asc'); tb.dataset.sc=th.dataset.col; tb.dataset.sd='asc'; applySort(tb,+th.dataset.col,'asc');
+  });
+}
+function defaultOff(){
+  const ref=byId['cer-cer-TZXO7']; if(!ref) return; const cut=calc(ref).vto; if(!isFinite(cut)) return;
+  ROWS.forEach(r=>{ if(calc(r).vto>cut) SC.off[r.id]=true; });
+}
+/* ---------- init + estado (se conserva al republicar) ---------- */
+const rv=v=>v==null?NaN:v;
+function snapshotState(){ return {tab:currentTab,settle:E.iso(S.settle),cerMode:S.cerMode,longRun:S.longRun,est:S.est,proyOv:S.proyOv,impl:IMPL,sc:SC,ui:UI,
+  rows:ROWS.map(r=>({id:r.id,bid:isFinite(r.bid)?r.bid:null,ask:isFinite(r.ask)?r.ask:null,conv:r.conv,custom:r.custom,proy:r.proy,settleOv:r.settleOv}))}; }
+function applyState(d){
+  if(!d||!d.rows) return;
+  try{
+    S.settle=E.day(d.settle); S.cerMode=d.cerMode||'real'; S.longRun=d.longRun; if(Array.isArray(d.est)&&d.est.length===S.est.length) S.est=d.est; S.proyOv=d.proyOv;
+    d.rows.forEach(x=>{ const r=byId[x.id]; if(!r) return; r.bid=rv(x.bid); r.ask=rv(x.ask); r.conv=x.conv; r.custom=x.custom||r.custom; r.proy=x.proy; r.settleOv=x.settleOv||''; });
+    if(d.impl) Object.keys(IMPL).forEach(t=>{ if(d.impl[t]) IMPL[t]=d.impl[t]; });
+    if(d.sc){ if(d.sc.v!==2){ delete d.sc.conv; delete d.sc.lab; } } if(d.sc) Object.assign(SC,d.sc,{v:2,off:d.sc.off||{},vis:Object.assign({},SC.vis,d.sc.vis||{})});
+    if(d.ui){ if(typeof d.ui.dark==='boolean') UI.dark=d.ui.dark;  }
+    if(d.tab) currentTab=d.tab;
+  }catch(_){}
+}
+function start(d){
+  applyState(d);
+  rebuildCER();
+  if(!SC.offInit){ SC.off={}; defaultOff(); SC.offInit=true; }
+  ['fija','cer','tamar'].forEach(buildTab); buildEsc();
+  $('#settle').value=E.iso(S.settle); syncDays(); applyTheme(); renderLogo();
+  $$('nav button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===currentTab)));
+  $$('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+currentTab));
+  updateCerInfo(); updateAll(); updateScen(); defaultSort();
+  const h=window.claude&&window.claude.hot;
+  if(h&&h.snapshot){ const reg=()=>{ try{h.snapshot(snapshotState);}catch(_){} }; reg(); ['input','change','click'].forEach(ev=>document.addEventListener(ev,reg,true)); }
+}
+{ const h=window.claude&&window.claude.hot; if(h&&h.ready) h.ready(start); else start((h&&h.data)||{}); }
+window.__bonos={E,S,ROWS,calc,DATA};
+})();
+</script>
+</body>
+</html>
